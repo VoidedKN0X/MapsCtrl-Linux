@@ -276,8 +276,17 @@ fn terrain_group(win: &Window, c: &gtk::Box, regions: &[terrain::TerrainRegion])
     }
     c.append(&g.root);
     // You agree to the size: then it downloads.
+    thread_local! {
+        static ASKED: RefCell<Option<String>> = const { RefCell::new(None) };
+        static DIALOG: RefCell<Option<adw::AlertDialog>> = const { RefCell::new(None) };
+    }
+    if !matches!(job, Some(terrain::TerrainJob::Confirm { .. })) {
+        if let Some(d) = DIALOG.with(|d| d.borrow_mut().take()) {
+            d.force_close();
+        }
+        ASKED.with(|a| a.replace(None));
+    }
     if let Some(terrain::TerrainJob::Confirm { map_path, tiles, bytes }) = job {
-        thread_local! { static ASKED: RefCell<Option<String>> = const { RefCell::new(None) }; }
         let key = format!("{map_path}{}", tiles.len());
         if ASKED.with(|a| a.borrow().as_deref() != Some(&key)) {
             ASKED.with(|a| a.replace(Some(key)));
@@ -294,8 +303,10 @@ fn terrain_group(win: &Window, c: &gtk::Box, regions: &[terrain::TerrainRegion])
                     terrain::dismiss();
                 }
                 ASKED.with(|a| a.replace(None));
+                DIALOG.with(|d| d.replace(None));
             });
             d.present(Some(win.widget()));
+            DIALOG.with(|x| x.replace(Some(d)));
         }
     }
 }
@@ -325,7 +336,7 @@ fn import(win: &Window) {
 }
 
 /// The download server's folders and regions.
-fn browse(win: &Window, path: String) {
+pub fn browse(win: &Window, path: String) {
     let body = vbox(0);
     let title = if path.is_empty() { t("Add maps").to_string() } else { directory::display_name(path.trim_end_matches('/').rsplit('/').next().unwrap_or("")) };
     let content = vbox(0);

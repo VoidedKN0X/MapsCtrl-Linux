@@ -245,9 +245,95 @@ fn open_target(h: &Rc<Home>, target: &str) {
         "search" => open_search(h, ""),
         "layers" => layers_sheet(h),
         t if t.starts_with("search:") => open_search(h, &t[7..]),
+        t if t.starts_with("gpx:") => {
+            let path = t[4..].to_string();
+            let hh = h.clone();
+            // After the saved file has been opened.
+            glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
+                if !crate::saved::ready() {
+                    return glib::ControlFlow::Continue;
+                }
+                if let Some((p, n)) = std::fs::read_to_string(&path).ok().and_then(|s| crate::saved::import_gpx(&s)) {
+                    hh.win.toast(&f("Imported {places} places and {tracks} tracks", &[("places", &p), ("tracks", &n)]));
+                }
+                glib::ControlFlow::Break
+            });
+        }
+        "follow" => {
+            glib::timeout_add_local(std::time::Duration::from_millis(300), || {
+                if !crate::saved::ready() {
+                    return glib::ControlFlow::Continue;
+                }
+                if let Some(t) = crate::saved::tracks().first() {
+                    nav::follow_track(t, crate::routing::TravelMode::Bike);
+                    if std::env::var("MAPSCTRL_SIMULATE").is_ok() {
+                        simulate();
+                    }
+                }
+                glib::ControlFlow::Break
+            });
+        }
+        t if t.starts_with("transit:") => {
+            if let Some(p) = geo::parse_coordinates(&t[8..]) {
+                nav::open(Place::at(p.format(), p), prefs::load().travel_mode, None);
+                nav::set_transit();
+            }
+        }
         t if t.starts_with("route:") => {
             if let Some(p) = geo::parse_coordinates(&t[6..]) {
                 nav::open(Place::at(p.format(), p), prefs::load().travel_mode, None);
+            }
+        }
+        t if t.starts_with("browse:") => crate::ui::downloads::browse(&h.win, t[7..].to_string()),
+        t if t.starts_with("download:") => {
+            // download:europe/monaco — as if picked in Add maps.
+            let path = t[9..].to_string();
+            let folder = path.rfind('/').map(|i| path[..=i].to_string()).unwrap_or_default();
+            crate::rt::spawn_local(async move {
+                if let Ok(list) = crate::rt::run(crate::data::maps::browse(folder)).await {
+                    if let Some(item) = list.into_iter().find(|i| i.path == path) {
+                        crate::data::maps::download(item, prefs::load().with_search_data);
+                    }
+                }
+            });
+            h.stack.set_visible_child_name("downloads");
+        }
+        t if t.starts_with("terrain:") => {
+            // terrain:europe/monaco — asks for the size, then downloads as if you agreed.
+            let path = t[8..].to_string();
+            if let Some(r) = terrain::regions(&maps::installed()).into_iter().find(|r| r.map_path == path) {
+                terrain::prepare(r);
+                glib::timeout_add_local(std::time::Duration::from_millis(500), || match terrain::job() {
+                    Some(terrain::TerrainJob::Confirm { .. }) => {
+                        terrain::download();
+                        glib::ControlFlow::Break
+                    }
+                    Some(terrain::TerrainJob::Sizing(_)) => glib::ControlFlow::Continue,
+                    _ => glib::ControlFlow::Break,
+                });
+            }
+        }
+        t if t.starts_with("nav:") => {
+            // nav:lat,lon — plan a route there and start as soon as it's ready; with MAPSCTRL_SIMULATE the
+            // position then drives along the route.
+            if let Some(p) = geo::parse_coordinates(&t[4..]) {
+                nav::open(Place::at(p.format(), p), prefs::load().travel_mode, None);
+                glib::timeout_add_local(std::time::Duration::from_millis(500), || {
+                    let pl = nav::plan();
+                    match (&pl.status, pl.destination.clone()) {
+                        (PlanStatus::Ready(r), Some(d)) => {
+                            let r = r.clone();
+                            nav::close();
+                            nav::start(r, d, vec![], false, None);
+                            if std::env::var("MAPSCTRL_SIMULATE").is_ok() {
+                                simulate();
+                            }
+                            glib::ControlFlow::Break
+                        }
+                        (PlanStatus::Computing | PlanStatus::Idle, _) => glib::ControlFlow::Continue,
+                        _ => glib::ControlFlow::Break,
+                    }
+                });
             }
         }
         t if t.starts_with("place:") => {
@@ -263,6 +349,24 @@ fn open_target(h: &Rc<Home>, target: &str) {
         }
         _ => {}
     }
+}
+
+/// Test drive: moves the (fake) position along the route being navigated, about 15 m/s.
+fn simulate() {
+    let along = Rc::new(Cell::new(0.0f64));
+    glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
+        let Some(n) = nav::nav() else { return glib::ControlFlow::Break };
+        let r = &n.route;
+        let d = along.get() + 15.0;
+        along.set(d);
+        let i = r.cumulative.iter().position(|&c| c > d).unwrap_or(r.points.len() - 1).max(1);
+        let (a, b) = (r.points[i - 1], r.points[i]);
+        let seg = (r.cumulative[i] - r.cumulative[i - 1]).max(0.01);
+        let f = ((d - r.cumulative[i - 1]) / seg).clamp(0.0, 1.0);
+        let p = LatLon::new(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
+        crate::location::set_fake(crate::location::Fix { point: p, accuracy: 5.0, bearing: Some(geo::bearing(a, b) as f32), speed: Some(15.0), time: crate::fmt::now_ms() });
+        glib::ControlFlow::Continue
+    });
 }
 
 fn reload_maps(h: &Rc<Home>) {
@@ -489,8 +593,7 @@ fn on_position(h: &Rc<Home>) {
     h.waiting.set_visible(fix.is_none() && h.follow.get() != Follow::Off && h.selected.borrow().is_none() && !h.map_layer.borrow().is_empty());
     let Some(f) = fix else { return };
     if navigating && !h.nav_panned.get() {
-        let lift = -0.2;
-        h.map.move_to(f.point, None, false, lift);
+        h.map.move_to(f.point, None, false, 0.0);
         h.map.rotate(heading.unwrap_or(0.0) as f64);
     } else if h.follow.get() != Follow::Off && !navigating {
         h.map.move_to(f.point, None, true, 0.0);
