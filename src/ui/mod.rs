@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pub mod background;
+pub mod chart;
+pub mod downloads;
+pub mod egg;
+pub mod home;
+pub mod lock;
+pub mod more;
+pub mod nav_ui;
+pub mod place;
+pub mod route_panel;
+pub mod saved_tab;
+pub mod search_ui;
+pub mod settings;
+pub mod transit_ui;
+pub mod util;
+pub mod widgets;
+pub mod window;
+
+use adw::prelude::*;
+
+/// A square map-style button with an icon (CtrlSquareButton).
+pub fn square(icon: &str, tooltip: &str, on: impl Fn() + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().icon_name(icon).tooltip_text(tooltip).css_classes(["map-button"]).valign(gtk::Align::Center).build();
+    b.connect_clicked(move |_| on());
+    b
+}
+
+/// A label with css classes, ellipsized to `lines` lines.
+pub fn lbl(text: &str, css: &[&str], lines: i32) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).xalign(0.0).wrap(lines > 1).wrap_mode(gtk::pango::WrapMode::WordChar).ellipsize(gtk::pango::EllipsizeMode::End).lines(lines).build();
+    for c in css {
+        l.add_css_class(c);
+    }
+    l
+}
+
+pub fn hbox(spacing: i32) -> gtk::Box {
+    gtk::Box::new(gtk::Orientation::Horizontal, spacing)
+}
+
+pub fn vbox(spacing: i32) -> gtk::Box {
+    gtk::Box::new(gtk::Orientation::Vertical, spacing)
+}
+
+pub fn clear(b: &gtk::Box) {
+    while let Some(c) = b.first_child() {
+        b.remove(&c);
+    }
+}
+
+/// A bottom sheet (CtrlBottomSheet): an AdwDialog, which libadwaita shows as a sheet from the bottom on a phone.
+pub fn sheet(win: &window::Window, title: &str, body: &impl IsA<gtk::Widget>) -> adw::Dialog {
+    let tv = adw::ToolbarView::new();
+    let h = adw::HeaderBar::new();
+    h.set_title_widget(Some(&gtk::Label::builder().label(title).css_classes(["title-4"]).build()));
+    tv.add_top_bar(&h);
+    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(body).build();
+    tv.set_content(Some(&sc));
+    let d = adw::Dialog::builder().child(&tv).content_width(420).follows_content_size(false).build();
+    d.present(Some(win.widget()));
+    d
+}
+
+/// Opens a link in the browser.
+pub fn open_url(win: &window::Window, url: &str) {
+    widgets::open_url(win, url);
+}
+
+/// A tappable row inside a card: icon, text (and optional subtitle).
+pub fn tap_row(icon: &str, text: &str, sub: Option<&str>, on: impl Fn() + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().css_classes(["flat"]).build();
+    let r = hbox(14);
+    let img = gtk::Image::from_icon_name(icon);
+    img.add_css_class("accent-text");
+    r.append(&img);
+    let c = vbox(0);
+    c.set_hexpand(true);
+    c.append(&lbl(text, &[], 1));
+    if let Some(s) = sub {
+        c.append(&lbl(s, &["caption", "muted"], 1));
+    }
+    r.append(&c);
+    b.set_child(Some(&r));
+    b.connect_clicked(move |_| on());
+    b
+}
