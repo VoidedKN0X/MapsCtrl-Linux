@@ -15,7 +15,7 @@ struct Inner {
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
     overlay: gtk::Overlay,
-    tabs: RefCell<Option<adw::ViewStack>>,
+
 }
 
 thread_local! {
@@ -56,7 +56,7 @@ impl Window {
                 crate::saved::flush_recent();
             }
         });
-        let this = Self(Rc::new(Inner { win, nav, toasts, overlay, tabs: RefCell::new(None) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, overlay }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -87,16 +87,6 @@ impl Window {
         let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
         toast.set_timeout(4);
         self.0.toasts.add_toast(toast);
-    }
-    pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
-        self.0.tabs.replace(s);
-    }
-    /// Shows a main tab ("movies", "series", "calendar", "activity", "more"), closing pushed screens.
-    pub fn select_tab(&self, name: &str) {
-        self.0.nav.pop_to_tag("home");
-        if let Some(s) = self.0.tabs.borrow().as_ref() {
-            s.set_visible_child_name(name);
-        }
     }
 
     /// Builds the main screen (and the lock screen over it when the app lock is on).

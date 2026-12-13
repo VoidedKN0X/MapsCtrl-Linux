@@ -136,10 +136,6 @@ fn refresh() {
 pub fn files() -> BTreeMap<String, u64> {
     with(|s| s.files.clone())
 }
-/// Changes when tiles were added or removed.
-pub fn version() -> u64 {
-    with(|s| s.version)
-}
 pub fn job() -> Option<TerrainJob> {
     with(|s| s.job.clone())
 }

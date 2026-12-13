@@ -9,7 +9,6 @@
 use std::future::Future;
 use std::sync::OnceLock;
 
-use futures_util::{Stream, StreamExt};
 use tokio::runtime::Runtime;
 
 static RT: OnceLock<Runtime> = OnceLock::new();
@@ -40,48 +39,4 @@ where
 /// Spawns a future on the GTK main loop (for code that touches widgets).
 pub fn spawn_local<F: Future<Output = ()> + 'static>(fut: F) {
     gtk::glib::MainContext::default().spawn_local(fut);
-}
-
-/// Polls `make_stream()` on Tokio and hands every item to `on_item` on the GTK main loop.
-/// Stops when the stream ends or the returned guard is dropped.
-pub fn forward<S, T, M, H>(make_stream: M, mut on_item: H) -> TaskGuard
-where
-    M: FnOnce() -> S + Send + 'static,
-    S: Stream<Item = T> + Send + 'static,
-    T: Send + 'static,
-    H: FnMut(T) + 'static,
-{
-    let (tx, rx) = async_channel::unbounded::<T>();
-    let handle = rt().spawn(async move {
-        let stream = make_stream();
-        futures_util::pin_mut!(stream);
-        while let Some(item) = stream.next().await {
-            if tx.send(item).await.is_err() {
-                break;
-            }
-        }
-    });
-    spawn_local(async move {
-        while let Ok(item) = rx.recv().await {
-            on_item(item);
-        }
-    });
-    TaskGuard(Some(handle))
-}
-
-/// Aborts the Tokio task it owns when dropped.
-pub struct TaskGuard(Option<tokio::task::JoinHandle<()>>);
-
-impl TaskGuard {
-    pub fn from_handle(h: tokio::task::JoinHandle<()>) -> Self {
-        Self(Some(h))
-    }
-}
-
-impl Drop for TaskGuard {
-    fn drop(&mut self) {
-        if let Some(h) = self.0.take() {
-            h.abort();
-        }
-    }
 }

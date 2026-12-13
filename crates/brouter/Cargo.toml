@@ -1,0 +1,11 @@
+[package]
+name = "brouter"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Pure-Rust port of the BRouter offline routing engine (rd5 segments, .brf profiles)"
+publish = false
+
+[dependencies]
+
+[workspace]

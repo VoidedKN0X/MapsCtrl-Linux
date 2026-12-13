@@ -7,12 +7,11 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{cairo, glib};
+use gtk::cairo;
 use shumate::prelude::*;
 
 use crate::geo::LatLon;
 use crate::location::Fix;
-use crate::routing::Route;
 use crate::transit::Leg;
 
 const VIOLET: (f64, f64, f64) = (0x8F as f64 / 255.0, 0x5C as f64 / 255.0, 1.0);
@@ -533,10 +532,4 @@ impl MapView {
     }
 }
 
-/// The route's points for drawing.
-pub fn route_points(r: &Route) -> Vec<LatLon> {
-    r.points.clone()
-}
 
-#[allow(dead_code)]
-fn _unused(_: glib::Propagation) {}
