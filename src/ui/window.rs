@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The one window: a navigation stack (tabs at the bottom, pushed screens on top), toasts, and the
+//! app lock watching when you leave and come back.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    overlay: gtk::Overlay,
+    tabs: RefCell<Option<adw::ViewStack>>,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+}
+
+impl Window {
+    pub fn new(app: &adw::Application) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(&toasts));
+        let win = adw::ApplicationWindow::builder()
+            .application(app)
+            .title("MapsCtrl")
+            .default_width(400)
+            .default_height(800)
+            .width_request(360)
+            .height_request(294)
+            .content(&overlay)
+            .build();
+        // While navigating, recording or downloading, closing the window keeps that going in the background.
+        win.connect_close_request(|w| {
+            if crate::ui::background::keeps_running() {
+                w.set_visible(false);
+                crate::ui::lock::on_background();
+                gtk::glib::Propagation::Stop
+            } else {
+                gtk::glib::Propagation::Proceed
+            }
+        });
+        win.connect_is_active_notify(|w| {
+            if w.is_active() {
+                crate::ui::lock::on_foreground();
+            } else {
+                crate::ui::lock::on_background();
+                crate::saved::flush_recent();
+            }
+        });
+        let this = Self(Rc::new(Inner { win, nav, toasts, overlay, tabs: RefCell::new(None) }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    /// The layer over everything (the easter egg plays there).
+    pub fn overlay(&self) -> &gtk::Overlay {
+        &self.0.overlay
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn pop(&self) {
+        self.0.nav.pop();
+    }
+    pub fn toast(&self, t: &str) {
+        let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
+        toast.set_timeout(4);
+        self.0.toasts.add_toast(toast);
+    }
+    pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
+        self.0.tabs.replace(s);
+    }
+    /// Shows a main tab ("movies", "series", "calendar", "activity", "more"), closing pushed screens.
+    pub fn select_tab(&self, name: &str) {
+        self.0.nav.pop_to_tag("home");
+        if let Some(s) = self.0.tabs.borrow().as_ref() {
+            s.set_visible_child_name(name);
+        }
+    }
+
+    /// Builds the main screen (and the lock screen over it when the app lock is on).
+    pub fn start(&self) {
+        let home = crate::ui::home::page(self);
+        self.0.nav.replace(&[home.clone()]);
+        if crate::data::lock::enabled() && !crate::data::lock::is_open() {
+            crate::ui::lock::lock_screen(self);
+        }
+        // Navigation, recording and downloads keep the app (and the phone) awake while they run.
+        crate::bus::watch_all(&home, &[crate::bus::Topic::Nav, crate::bus::Topic::Recorder, crate::bus::Topic::Downloads, crate::bus::Topic::Segments, crate::bus::Topic::Terrain, crate::bus::Topic::Settings], crate::ui::background::update);
+        let w = self.clone();
+        crate::bus::watch(&home, crate::bus::Topic::Saved, move || w.check_saved());
+        self.check_saved();
+    }
+
+    /// The saved places are encrypted and can't be opened: say so instead of showing the map
+    /// (AppRoot.kt, UnreadableSaved), offer to try again, and only start empty when asked to.
+    fn check_saved(&self) {
+        use crate::i18n::t;
+        let shown = self.0.nav.find_page("unreadable").is_some();
+        let unreadable = crate::saved::unreadable();
+        if unreadable && !shown {
+            let s = adw::StatusPage::builder().icon_name("mapsctrl-lock-symbolic").title(t("Can't open your saved places")).description(t("Your saved places and tracks are stored encrypted on this phone, and the key that opens them is missing from the phone's keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.")).vexpand(true).build();
+            let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
+            b.set_halign(gtk::Align::Center);
+            let retry = gtk::Button::builder().label(t("Try again")).css_classes(["pill", "suggested-action"]).build();
+            retry.connect_clicked(|_| crate::saved::retry());
+            b.append(&retry);
+            let empty = gtk::Button::builder().label(t("Start empty")).css_classes(["flat"]).build();
+            let w = self.clone();
+            empty.connect_clicked(move |_| {
+                crate::ui::widgets::confirm(&w, t("Start with nothing saved?"), Some(t("Only do this if trying again doesn't help. The saved places and tracks that can't be opened are kept aside on this phone, not deleted, but MapsCtrl won't show them. Your maps and settings are not affected.")), t("Start empty"), true, crate::saved::start_empty);
+            });
+            b.append(&empty);
+            s.set_child(Some(&b));
+            let page = adw::NavigationPage::builder().title("MapsCtrl").tag("unreadable").can_pop(false).child(&s).build();
+            self.0.nav.push(&page);
+        } else if !unreadable && shown {
+            self.0.nav.pop_to_tag("home");
+        }
+    }
+}

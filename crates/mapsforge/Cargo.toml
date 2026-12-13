@@ -1,0 +1,15 @@
+[package]
+name = "mapsforge"
+version = "0.1.0"
+edition = "2024"
+description = "Mapsforge binary map (.map) reader and Mapbox Vector Tile encoder, std only"
+license = "LGPL-3.0-or-later"
+publish = false
+
+# Builds on its own, outside any parent workspace.
+[workspace]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3

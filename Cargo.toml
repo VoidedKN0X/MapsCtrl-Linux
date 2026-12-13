@@ -1,0 +1,57 @@
+[package]
+name = "mapsctrl"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "MapsCtrl for Linux phones: private, offline maps and navigation (GTK4/libadwaita)"
+
+[workspace]
+exclude = ["crates/brouter", "crates/mapsforge"]
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_22"] }
+gio = { version = "0.22", features = ["v2_70"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
+shumate = { package = "libshumate", version = "0.8", features = ["v1_7"] }
+brouter = { path = "crates/brouter" }
+mapsforge = { path = "crates/mapsforge" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+async-channel = "2"
+futures-util = "0.3"
+rand = "0.8"
+base64 = "0.22"
+sha2 = "0.10"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+aes-gcm = "0.10"
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
+# The search data (Mapsforge .poi files) is SQLite with R-tree and full-text indexes: the phone's own libsqlite3.
+rusqlite = { version = "0.38", default-features = false }
+flate2 = "1"
+regex-lite = "0.1"
+quick-xml = "0.37"
+uuid = { version = "1", features = ["v4"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+glib-build-tools = "0.22"
+
+[profile.release]
+# Small without losing anything: optimise for size, whole-program LTO, no unwinding tables.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.brouter]
+# The router is the hot path on the phone: fast code for it.
+opt-level = 3
+
+[profile.release.package.mapsforge]
+opt-level = 3

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pub mod directory;
+pub mod http;
+pub mod keys;
+pub mod lock;
+pub mod maps;
+pub mod prefs;
+pub mod segments;
+pub mod terrain;
+
+use std::path::PathBuf;
+
+/// The app's private data: maps, search, routing and terrain data, saved places (~/.local/share/mapsctrl).
+pub fn data_dir() -> PathBuf {
+    gtk::glib::user_data_dir().join("mapsctrl")
+}
