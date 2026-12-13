@@ -140,3 +140,5 @@ progressbar.ctrl-progress.series-unmonitored progress { background: var(--ctrl-s
 /* The tab bar fits five tabs on a phone in every language. */
 .ctrl-tabbar viewswitcher button { padding-left: 4px; padding-right: 4px; min-width: 56px; }
 .ctrl-tabbar viewswitcher button label { font-size: 0.82em; }
+.result-row label, .end-row label, button.flat .detail-row label { font-weight: 400; }
+.result-row label.heading { font-weight: 700; }

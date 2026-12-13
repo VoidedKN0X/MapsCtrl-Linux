@@ -57,7 +57,7 @@ pub fn open_you(win: &Window) {
     let g = Group::new(Some(t("About")));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Credits and licences"), Some(t("Map data, libraries and fonts")), Some("mapsctrl-map-symbolic"), move || open_licences(&w)));
-    for (title, sub, icon, url) in [(t("Report a bug"), t("Bug reports and ideas on GitHub"), "mapsctrl-bug-symbolic", ISSUES_URL), (t("Source code"), t("MapsCtrl is open source on GitHub"), "mapsctrl-code-symbolic", REPO_URL)] {
+    for (title, sub, icon, url) in [(t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), "mapsctrl-bug-symbolic", ISSUES_URL), (t("Source code"), "github.com/VoidedKN0X/MapsCtrl", "mapsctrl-code-symbolic", REPO_URL)] {
         let w = win.clone();
         g.add(&widgets::nav_row(title, Some(sub), Some(icon), move || crate::ui::open_url(&w, url)));
     }
@@ -71,8 +71,8 @@ pub fn open_you(win: &Window) {
     foot.set_margin_end(20);
     foot.set_margin_top(18);
     let w = win.clone();
-    foot.append(&widgets::cta(t("Support the project"), Some("mapsctrl-favorite-symbolic"), move |_| crate::ui::open_url(&w, SPONSOR_URL)));
-    let badges = lbl(&t("Open source · No tracking · No ads").to_uppercase(), &["ctrl-label"], 2);
+    foot.append(&widgets::cta(t("Support MapsCtrl"), Some("mapsctrl-favorite-symbolic"), move |_| crate::ui::open_url(&w, SPONSOR_URL)));
+    let badges = lbl(&t("Google-free · Telemetry-free · arm64").to_uppercase(), &["ctrl-label"], 2);
     badges.set_xalign(0.5);
     foot.append(&badges);
     let ver = lbl(&f("MapsCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))]), &["mono", "muted"], 1);
