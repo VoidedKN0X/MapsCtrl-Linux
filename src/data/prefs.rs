@@ -336,11 +336,6 @@ pub fn load() -> Prefs {
     p
 }
 
-/// Reads the file again (the background process and the window share it).
-pub fn reload() -> Prefs {
-    let _ = CACHE.try_with(|c| c.replace(None));
-    load()
-}
 
 pub fn save(p: &Prefs) {
     let path = path();
@@ -372,9 +367,3 @@ pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
     p
 }
 
-/// Calls `f` after every change while `owner` is alive.
-pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&Prefs) + 'static) {
-    use gtk::prelude::*;
-    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
-    WATCHERS.with(|w| w.borrow_mut().push((weak, std::rc::Rc::new(f))));
-}

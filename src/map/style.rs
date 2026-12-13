@@ -35,6 +35,7 @@ pub struct Palette {
     pub boundary: &'static str,
     pub aeroway: &'static str,
     pub text: &'static str,
+    #[allow(dead_code)]
     pub text_halo: &'static str,
     pub text_muted: &'static str,
     pub place_text: &'static str,

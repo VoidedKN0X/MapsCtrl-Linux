@@ -22,10 +22,6 @@ pub fn set_maps(files: &[std::path::PathBuf]) {
     *MAPS.write().unwrap() = (!maps.is_empty()).then(|| Arc::new(MultiMap::new(maps)));
 }
 
-/// The area the maps cover (south, west, north, east).
-pub fn bounds() -> Option<(f64, f64, f64, f64)> {
-    MAPS.read().unwrap().as_ref().and_then(|m| m.bounds())
-}
 
 const WAY_KEYS: [&str; 22] = ["highway", "railway", "waterway", "natural", "landuse", "leisure", "building", "amenity", "aeroway", "boundary", "admin_level", "route", "man_made", "barrier", "area", "name", "ref", "junction", "tunnel", "bridge", "addr:housenumber", "place"];
 const POI_KEYS: [&str; 13] = ["amenity", "shop", "tourism", "historic", "highway", "railway", "leisure", "natural", "aeroway", "place", "name", "addr:housenumber", "ele"];

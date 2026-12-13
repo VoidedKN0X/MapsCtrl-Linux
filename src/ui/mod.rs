@@ -13,7 +13,6 @@ pub mod saved_tab;
 pub mod search_ui;
 pub mod settings;
 pub mod transit_ui;
-pub mod util;
 pub mod widgets;
 pub mod window;
 

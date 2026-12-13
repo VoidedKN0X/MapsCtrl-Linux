@@ -109,7 +109,6 @@ pub fn range_starts_at(content_range: Option<&str>, have: u64) -> bool {
     re.captures(cr).and_then(|m| m[1].parse::<u64>().ok()) == Some(have)
 }
 
-pub struct Cancelled;
 
 /// Downloads `url` to `dest` through "<dest>.part", continuing a partial file only when the server's
 /// version is the same (If-Range). `progress` gets (bytes so far, total or -1).

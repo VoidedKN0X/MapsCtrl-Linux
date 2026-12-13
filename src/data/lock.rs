@@ -24,7 +24,6 @@ use crate::data::keys;
 
 pub const PIN_MIN: usize = 6;
 pub const PIN_MAX: usize = 12;
-pub const SEALED_PREFIX: &str = "vault1:";
 const PBKDF2_ROUNDS: u32 = 600_000;
 const MAX_TRIES: u32 = 5;
 const PIN_EVERY_MS: i64 = 72 * 60 * 60 * 1000;
@@ -308,19 +307,5 @@ pub fn disable() {
     let _ = std::fs::remove_file(path());
 }
 
-pub fn is_sealed(v: &str) -> bool {
-    v.starts_with(SEALED_PREFIX)
-}
 
-/// Encrypts `plain` with the vault key. Only while unlocked.
-pub fn seal(plain: &str) -> Option<String> {
-    let key = VAULT_KEY.lock().ok().and_then(|k| *k)?;
-    Some(format!("{SEALED_PREFIX}{}", keys::b64(&keys::seal(&key, plain.as_bytes()))))
-}
 
-/// Decrypts what [seal] made, or None while locked.
-pub fn open(sealed: &str) -> Option<String> {
-    let key = VAULT_KEY.lock().ok().and_then(|k| *k)?;
-    let data = keys::unb64(sealed.strip_prefix(SEALED_PREFIX)?)?;
-    String::from_utf8(keys::open(&key, &data)?).ok()
-}

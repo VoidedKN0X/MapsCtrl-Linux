@@ -10,6 +10,7 @@ use crate::routing::{Route, TravelMode, TurnHint, TurnKind};
 
 /// Where you are on the route right now.
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 pub struct Progress {
     pub snapped: LatLon,
     pub index: usize,
