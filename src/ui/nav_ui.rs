@@ -36,8 +36,8 @@ pub fn build(h: &Rc<Home>, s: &NavState) -> Vec<gtk::Widget> {
     // ---- Top: the next turn.
     let top = vbox(8);
     top.set_valign(gtk::Align::Start);
-    top.set_margin_start(16);
-    top.set_margin_end(16);
+    top.set_margin_start(20);
+    top.set_margin_end(20);
     top.set_margin_top(8);
     let hero = vbox(8);
     hero.add_css_class("nav-hero");
@@ -92,7 +92,7 @@ pub fn build(h: &Rc<Home>, s: &NavState) -> Vec<gtk::Widget> {
     let right = vbox(10);
     right.set_halign(gtk::Align::End);
     right.set_valign(gtk::Align::Center);
-    right.set_margin_end(16);
+    right.set_margin_end(20);
     let m = h.map.clone();
     right.append(&square("list-add-symbolic", t("Zoom in"), move || m.zoom_in()));
     let m = h.map.clone();
@@ -109,8 +109,8 @@ pub fn build(h: &Rc<Home>, s: &NavState) -> Vec<gtk::Widget> {
     // ---- Bottom: speed, limit and the trip.
     let bottom = vbox(10);
     bottom.set_valign(gtk::Align::End);
-    bottom.set_margin_start(16);
-    bottom.set_margin_end(16);
+    bottom.set_margin_start(20);
+    bottom.set_margin_end(20);
     bottom.set_margin_bottom(12);
     let speeds = hbox(10);
     let limit = p.and_then(|p| p.speed_limit).filter(|_| cfg.speed_limit);

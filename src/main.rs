@@ -47,8 +47,7 @@ fn main() -> gtk::glib::ExitCode {
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
     app.connect_startup(|app| {
         let p = data::prefs::load();
-        theme::init("/com/vknxworks/MapsCtrl", &p.theme);
-        theme::set_options(p.system_accent, p.reduce_transparency);
+        theme::init("/com/vknxworks/MapsCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/MapsCtrl/icons");
         }

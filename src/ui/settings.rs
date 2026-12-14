@@ -35,7 +35,7 @@ pub fn open_you(win: &Window) {
     head.set_margin_end(20);
     head.set_margin_top(10);
     head.set_margin_bottom(14);
-    let tile = gtk::Box::builder().css_classes(["hero"]).width_request(68).height_request(68).build();
+    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).width_request(68).height_request(68).valign(gtk::Align::Center).build();
     let i = gtk::Image::from_icon_name("mapsctrl-phone-android-symbolic");
     i.set_pixel_size(30);
     i.set_hexpand(true);
@@ -43,7 +43,7 @@ pub fn open_you(win: &Window) {
     head.append(&tile);
     let c = vbox(4);
     c.set_valign(gtk::Align::Center);
-    c.append(&lbl(&device_name(), &["title-2"], 2));
+    c.append(&lbl(&device_name(), &["you-name"], 2));
     let installed = crate::data::maps::installed();
     let bytes: u64 = installed.iter().map(|m| m.map_bytes + m.poi_bytes).sum();
     c.append(&lbl(&p("{n} map · {size}", "{n} maps · {size}", installed.len() as i64, &[("size", &crate::fmt::bytes(bytes))]), &["mono", "muted"], 1));
@@ -79,8 +79,11 @@ pub fn open_you(win: &Window) {
     ver.set_xalign(0.5);
     foot.append(&ver);
     body.append(&foot);
-    let (page, _) = widgets::page(t("Profile"), &widgets::scroll(&body));
-    win.push(&page);
+    // The You page's bar: a square close button and PROFILE in the middle.
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&widgets::back_bar(t("Profile"), "window-close-symbolic", true));
+    tv.set_content(Some(&widgets::scroll(&body)));
+    win.push(&adw::NavigationPage::builder().title(t("Profile")).child(&tv).build());
 }
 
 pub fn open_settings(win: &Window) {
@@ -225,13 +228,13 @@ fn appearance_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
         crate::theme::apply(&v);
         bus::emit(Topic::Settings);
     }));
-    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), None, s.system_accent, |on| {
-        let p = prefs::update(|p| p.system_accent = on);
-        crate::theme::set_options(p.system_accent, p.reduce_transparency);
+    g.add(&widgets::switch_row(t("Colour from wallpaper"), Some(t("Use your wallpaper's colour as the accent instead of this app's own")), None, s.wallpaper_colour, |on| {
+        let p = prefs::update(|p| p.wallpaper_colour = on);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
     }));
     g.add(&widgets::switch_row(t("Reduce transparency"), Some(t("Solid panels instead of glass, nothing blurred")), None, s.reduce_transparency, |on| {
         let p = prefs::update(|p| p.reduce_transparency = on);
-        crate::theme::set_options(p.system_accent, p.reduce_transparency);
+        crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
     }));
     c.append(&g.root);
 }

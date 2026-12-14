@@ -23,7 +23,7 @@ fn small(icon: &str, tip: &str, on: impl Fn() + 'static) -> gtk::Button {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let body = widgets::column();
-    body.append(&widgets::tab_title(t("Downloads")));
+    body.append(&widgets::tab_head(win, t("Downloads")));
     let content = vbox(0);
     body.append(&content);
     let regions: Rc<RefCell<Vec<terrain::TerrainRegion>>> = Rc::new(RefCell::new(vec![]));
@@ -113,8 +113,8 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     let cfg = prefs::load();
     // Storage.
     let stats = hbox(10);
-    stats.set_margin_start(12);
-    stats.set_margin_end(12);
+    stats.set_margin_start(20);
+    stats.set_margin_end(20);
     stats.set_homogeneous(true);
     let map_bytes: u64 = installed.iter().map(|m| m.map_bytes + m.poi_bytes).sum();
     stats.append(&stat(t("Maps"), &crate::fmt::bytes(map_bytes), &p("{n} map on this phone", "{n} maps on this phone", installed.len() as i64, &[])));
@@ -159,8 +159,8 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     }
     c.append(&g.root);
     let row = hbox(10);
-    row.set_margin_start(16);
-    row.set_margin_end(16);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(6);
     row.set_homogeneous(true);
     let w = win.clone();
@@ -172,7 +172,7 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     row.append(&imp);
     c.append(&row);
     if installed.iter().any(|m| !m.imported) {
-        let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(12).build();
+        let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(16).build();
         b.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
         let w = win.clone();
         b.connect_clicked(move |b| {

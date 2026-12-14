@@ -2,7 +2,7 @@
 
 A native GTK4/libadwaita version of [MapsCtrl](https://github.com/VoidedKN0X/MapsCtrl), the private,
 offline maps and navigation app, for Linux phones (postmarketOS/Alpine, Phosh). Written in Rust, with
-the Ctrl series look of the Android app. No Android runtime, no emulation.
+the Android app's Ctrl Tonal look. No Android runtime, no emulation.
 
 MapsCtrl shows OpenStreetMap maps you download once, then works without a connection: search on the
 phone, routes by car, moped, bike and on foot worked out on the phone, and turn-by-turn navigation with
@@ -63,13 +63,18 @@ Everything MapsCtrl for Android does, on a Linux phone:
   PIN?" that resets after your fingerprint confirms (deletes saved places, tracks and recent searches).
 - **Back up and restore settings** to a JSON file, showing what changes first, never weakening privacy.
 - **Opens `geo:` links** from other apps; **go to coordinates**; a voice test.
-- **English, Dutch, French and German**; light, dark and black themes, accent from the system,
-  reduce transparency. Your position comes from GeoClue and stays on the phone.
+- **English, Dutch, French and German.** Your position comes from GeoClue and stays on the phone.
+- **The Ctrl Tonal look**: every screen in tones of one colour, MapsCtrl's sky blue or, with **Colour
+  from wallpaper** (on by default), the phone's accent colour; light, dark and pure black themes; cards
+  as solid rounded blocks, a floating pill tab bar, and **Reduce transparency** for a solid tab bar.
+- **Easter egg:** zoom the map all the way out and the world says hello.
 
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (apps can't ask for that
 there; the settings are still kept in backups), Android's text-to-speech settings (MapsCtrl shows which
-speech engine it uses instead), and Android's location permission screen (GeoClue asks through Phosh;
-Settings can ask again). Moving the 0.2.0 Android maps (`.mwm`) has no meaning here.
+speech engine it uses instead), Android's location permission screen (GeoClue asks through Phosh;
+Settings can ask again), and the blur under the floating tab bar (GTK can't blur what lies behind a
+widget, so the bar's tone is denser instead). "Colour from wallpaper" uses the accent colour picked in
+the phone's settings, as Phosh has no wallpaper colours. Moving the 0.2.0 Android maps (`.mwm`) has no meaning here.
 
 ## Build
 
@@ -80,6 +85,7 @@ PHONE=user@172.16.42.1 scripts/install-phone.sh    # build and install into the 
 scripts/make-release.sh                            # the release tarball
 python3 -I scripts/i18n.py table . <android-res>   # translation tables from the Android strings
 python3 -I scripts/icons.py                        # the symbolic icons from data/icons/src
+python3 -I scripts/make-icon.py <android-res>/ data/icons/com.vknxworks.MapsCtrl.png night   # the app icon
 ```
 
 `crates/mapsforge` (Mapsforge map reader and vector tile encoder) and `crates/brouter` (BRouter port)

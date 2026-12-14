@@ -66,8 +66,8 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
     let day0 = gtk::glib::DateTime::from_local(initial.year(), initial.month(), initial.day_of_month(), 0, 0, 0.0).unwrap();
     let offset = Rc::new(Cell::new(((day0.to_unix() - today.to_unix()) / 86400).clamp(0, 6)));
     let body = vbox(12);
-    body.set_margin_start(16);
-    body.set_margin_end(16);
+    body.set_margin_start(20);
+    body.set_margin_end(20);
     body.set_margin_bottom(16);
     let kinds = hbox(8);
     kinds.set_homogeneous(true);
