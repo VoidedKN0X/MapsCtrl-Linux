@@ -149,10 +149,9 @@ fn css(dark: bool, black: bool) -> String {
     } else {
         (rgb(0x747882), rgb(0x747882), t.text, rgb(0xD12B4A), rgb(0xFFFFFF), rgb(0xFBE4E4), rgb(0x7A1A1A), rgb(0xB45309), rgb(0x047857))
     };
-    // The floating tab bar: the highest tone, see-through, or solid with "Reduce transparency". Android
-    // tints a strong blur of what's under it at 42%; GTK can't blur what's behind a widget, so the tint
-    // is denser here (94%) and the map and lists show through only softly, as they do under the blur.
-    let bar = if reduce { t.highest.hex() } else { t.highest.rgba(0.94) };
+    // The floating tab bar: the highest tone, see-through (42%) over a blur of what's under it
+    // (blurbar.rs), or solid with "Reduce transparency".
+    let bar = if reduce { t.highest.hex() } else { t.highest.rgba(0.42) };
     let edge = if dark { "rgba(255, 255, 255, 0.07)" } else { "rgba(255, 255, 255, 0.6)" };
     // Panels over the map (search pill, map buttons, sheets): solid, or nearly so over the map.
     let float = if reduce { t.surface.hex() } else { t.surface.rgba(0.96) };
@@ -251,6 +250,8 @@ fn load_palette() {
 /// Call once at startup with the GResource prefix holding the CSS rules.
 pub fn init(resource_prefix: &str, choice: &str, wallpaper: bool, reduce_transparency: bool) {
     OPTIONS.with(|o| o.set((wallpaper, reduce_transparency)));
+    // The blur behind the floating bars (blurbar.rs): off with "Reduce transparency".
+    crate::ui::blurbar::set_enabled(!reduce_transparency);
     let sm = adw::StyleManager::default();
     sm.connect_dark_notify(|_| load_palette());
     // The phone's accent colour changed in its settings.
@@ -277,6 +278,8 @@ pub fn apply(choice: &str) {
 /// "Colour from wallpaper" and "Reduce transparency" (as on Android).
 pub fn set_options(wallpaper: bool, reduce_transparency: bool) {
     OPTIONS.with(|o| o.set((wallpaper, reduce_transparency)));
+    // The blur behind the floating bars (blurbar.rs): off with "Reduce transparency".
+    crate::ui::blurbar::set_enabled(!reduce_transparency);
     load_palette();
 }
 
