@@ -340,7 +340,10 @@ pub fn browse(win: &Window, path: String) {
     let body = vbox(0);
     let title = if path.is_empty() { t("Add maps").to_string() } else { directory::display_name(path.trim_end_matches('/').rsplit('/').next().unwrap_or("")) };
     let content = vbox(0);
-    body.append(&lbl(t("download.mapsforge.org"), &["mono", "muted", "caption"], 1));
+    let source = lbl(t("download.mapsforge.org"), &["mono", "muted", "caption"], 1);
+    source.set_margin_start(14);
+    source.set_margin_bottom(6);
+    body.append(&source);
     body.append(&content);
     let items: Rc<RefCell<Option<Result<Vec<maps::CatalogItem>, String>>>> = Rc::new(RefCell::new(None));
     let (w, c2, i2, p2) = (win.clone(), content.clone(), items.clone(), path.clone());
