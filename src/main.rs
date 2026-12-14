@@ -20,15 +20,31 @@ mod ui;
 use adw::prelude::*;
 use gtk::gio;
 
+// Also malloc for GTK and libshumate (feature "override", exported in build.rs).
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 pub const APP_ID: &str = "com.vknxworks.MapsCtrl";
+
+/// The app id: with MAPSCTRL_TEST=1 a separate one (own D-Bus name and keyring items), so a test
+/// instance never talks to a running MapsCtrl or its keys. Point XDG_DATA_HOME/XDG_CONFIG_HOME at a
+/// test folder too.
+pub fn app_id() -> &'static str {
+    static ID: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+    ID.get_or_init(|| if std::env::var("MAPSCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.MapsCtrl.Test" } else { APP_ID })
+}
 
 fn main() -> gtk::glib::ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("MAPSCTRL_LOG").unwrap_or_else(|_| "warn,mapsctrl=info".into()))
         .init();
     let _ = rt::rt();
+    if let Ok(v) = std::env::var("MAPSCTRL_BENCH") {
+        map::bench::run(&v);
+        return gtk::glib::ExitCode::SUCCESS;
+    }
     gio::resources_register_include!("mapsctrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
     app.connect_startup(|app| {
         let p = data::prefs::load();
         theme::init("/com/vknxworks/MapsCtrl", &p.theme);

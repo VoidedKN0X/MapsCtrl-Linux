@@ -11,11 +11,10 @@ tar -cf - -C target/aarch64-unknown-linux-musl/release mapsctrl -C "$PWD/data" c
 ssh $SSH_OPTS "$PHONE" 'set -e
   d=$(mktemp -d); tar -xf - -C "$d"
   mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
-  install -m 755 "$d/mapsctrl" ~/.local/bin/mapsctrl
+  install -m 755 "$d/mapsctrl" ~/.local/bin/.mapsctrl.new && mv -f ~/.local/bin/.mapsctrl.new ~/.local/bin/mapsctrl
   sed "s#^Exec=mapsctrl#Exec=$HOME/.local/bin/mapsctrl#" "$d/com.vknxworks.MapsCtrl.desktop" > ~/.local/share/applications/com.vknxworks.MapsCtrl.desktop
   install -m 644 "$d/com.vknxworks.MapsCtrl.png" ~/.local/share/icons/hicolor/256x256/apps/
-  # A running background instance keeps the old binary: restart it.
-  pkill -x mapsctrl 2>/dev/null || true
+  # A running MapsCtrl keeps the old binary until it is next started (not stopped here).
   rm -rf "$d"
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true

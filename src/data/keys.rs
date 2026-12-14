@@ -19,7 +19,7 @@ pub const LOCK_PEPPER: &str = "lock-pepper";
 pub const LOCK_BIOMETRIC: &str = "lock-biometric";
 
 fn attrs(kind: &str) -> HashMap<&str, &str> {
-    HashMap::from([("application", "com.vknxworks.MapsCtrl"), ("kind", kind)])
+    HashMap::from([("application", crate::app_id()), ("kind", kind)])
 }
 
 fn label(kind: &str) -> String {

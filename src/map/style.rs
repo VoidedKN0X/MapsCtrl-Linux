@@ -330,3 +330,147 @@ pub fn style(night: bool) -> String {
     })
     .to_string()
 }
+
+// What the style above draws from zoom levels on, so the tiles below the data zoom carry only what
+// shows at their zoom (libshumate evaluates every layer's filter on every feature of its source layer,
+// so features that are never drawn still cost time). Keep in step with the layers above.
+
+fn tag<'a>(tags: &'a [mapsforge::Tag], k: &str) -> Option<&'a str> {
+    tags.iter().find(|t| t.key == k).map(|t| t.value.as_str())
+}
+
+fn min_of(a: Option<u8>, b: Option<u8>) -> Option<u8> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The first zoom at which a closed way is drawn as an area (fill or outline), None when never.
+pub fn area_min_zoom(tags: &[mapsforge::Tag]) -> Option<u8> {
+    let mut m = None;
+    if let Some(v) = tag(tags, "natural") {
+        if matches!(v, "issea" | "sea" | "nosea" | "wood" | "scrub" | "heath" | "fell" | "grassland" | "wetland" | "marsh" | "beach" | "scree" | "glacier" | "water") {
+            m = min_of(m, Some(0));
+        }
+    }
+    if let Some(v) = tag(tags, "landuse") {
+        if matches!(v, "forest" | "wood" | "grass" | "meadow" | "village_green" | "recreation_ground" | "greenfield" | "orchard" | "vineyard" | "allotments" | "farm" | "farmland" | "farmyard" | "residential" | "industrial" | "railway" | "quarry" | "landfill" | "brownfield" | "construction" | "commercial" | "retail" | "cemetery" | "military" | "reservoir" | "basin") {
+            m = min_of(m, Some(0));
+        }
+    }
+    if let Some(v) = tag(tags, "leisure") {
+        if matches!(v, "park" | "garden" | "common" | "golf_course" | "nature_reserve" | "dog_park" | "playground" | "pitch" | "sports_centre" | "stadium" | "track") {
+            m = min_of(m, Some(0));
+        } else if matches!(v, "swimming_pool" | "water_park") {
+            m = min_of(m, Some(15));
+        }
+    }
+    if tag(tags, "amenity") == Some("grave_yard") {
+        m = min_of(m, Some(0));
+    }
+    match tag(tags, "aeroway") {
+        Some("aerodrome" | "airport") => m = min_of(m, Some(10)),
+        Some("apron" | "terminal") => m = min_of(m, Some(13)),
+        _ => {}
+    }
+    if matches!(tag(tags, "waterway"), Some("riverbank" | "dock")) {
+        m = min_of(m, Some(0));
+    }
+    if tag(tags, "building").is_some() {
+        m = min_of(m, Some(15));
+    }
+    if matches!(tag(tags, "area"), Some("yes" | "true")) && matches!(tag(tags, "highway"), Some("pedestrian" | "footway" | "service" | "living_street" | "platform")) {
+        m = min_of(m, Some(15));
+    }
+    m
+}
+
+/// The first zoom at which a way is drawn as a line or gets a label along it, None when never.
+pub fn line_min_zoom(tags: &[mapsforge::Tag], closed: bool) -> Option<u8> {
+    let mut m = None;
+    let named = tag(tags, "name").is_some();
+    match tag(tags, "waterway") {
+        Some("river") if !closed => m = min_of(m, Some(8)),
+        Some("canal") if !closed => m = min_of(m, Some(10)),
+        Some("stream" | "drain") if !closed => m = min_of(m, Some(13)),
+        Some("dam") if !closed => m = min_of(m, Some(14)),
+        _ => {}
+    }
+    if named && matches!(tag(tags, "waterway"), Some("river" | "canal")) {
+        m = min_of(m, Some(13));
+    }
+    match tag(tags, "boundary") {
+        Some("administrative") => match tag(tags, "admin_level") {
+            Some("2") => m = min_of(m, Some(0)),
+            Some("4") => m = min_of(m, Some(7)),
+            _ => {}
+        },
+        Some("national_park") => m = min_of(m, Some(9)),
+        _ => {}
+    }
+    if tag(tags, "man_made") == Some("pier") {
+        m = min_of(m, Some(14));
+    }
+    match tag(tags, "aeroway") {
+        Some("runway") => m = min_of(m, Some(11)),
+        Some("taxiway") => m = min_of(m, Some(13)),
+        _ => {}
+    }
+    match tag(tags, "railway") {
+        Some("rail" | "light_rail" | "narrow_gauge" | "preserved" | "funicular" | "monorail") => m = min_of(m, Some(9)),
+        Some("subway" | "tram") => m = min_of(m, Some(13)),
+        _ => {}
+    }
+    if tag(tags, "route") == Some("ferry") {
+        m = min_of(m, Some(10));
+    }
+    let hw = tag(tags, "highway");
+    if !matches!(tag(tags, "area"), Some("yes" | "true")) {
+        let z = match hw {
+            Some("footway" | "path" | "pedestrian" | "steps" | "cycleway" | "bridleway") => Some(15),
+            Some("track" | "service" | "living_street") => Some(14),
+            Some("residential" | "unclassified" | "road" | "tertiary" | "tertiary_link") => Some(11),
+            Some("secondary" | "secondary_link") => Some(9),
+            Some("primary" | "primary_link") => Some(8),
+            Some("trunk" | "trunk_link") => Some(7),
+            Some("motorway" | "motorway_link") => Some(5),
+            _ => None,
+        };
+        m = min_of(m, z);
+    }
+    if matches!(hw, Some("motorway" | "trunk" | "primary")) && tag(tags, "ref").is_some() {
+        m = min_of(m, Some(10));
+    }
+    if matches!(tag(tags, "barrier"), Some("wall" | "city_wall" | "retaining_wall")) {
+        m = min_of(m, Some(16));
+    }
+    m
+}
+
+/// The first zoom at which a point of interest shows (symbol, caption or place name).
+pub fn poi_min_zoom(tags: &[mapsforge::Tag]) -> Option<u8> {
+    if let Some(p) = tag(tags, "place") {
+        return match p {
+            "country" => Some(0),
+            "city" => Some(5),
+            "town" => Some(8),
+            "island" => Some(10),
+            "village" => Some(11),
+            "suburb" => Some(12),
+            "hamlet" | "locality" => Some(14),
+            _ => None,
+        };
+    }
+    let early = matches!(tag(tags, "railway"), Some("station" | "halt"))
+        || matches!(tag(tags, "aeroway"), Some("aerodrome" | "airport"))
+        || matches!(tag(tags, "amenity"), Some("fuel" | "charging_station" | "parking" | "ferry_terminal"));
+    if early {
+        Some(14)
+    } else if matches!(tag(tags, "natural"), Some("peak" | "volcano")) {
+        Some(12)
+    } else {
+        // Every other symbol, caption and house number shows from zoom 16 on.
+        Some(16)
+    }
+}

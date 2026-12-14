@@ -70,6 +70,9 @@ fn night_now() -> bool {
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let pr = prefs::load();
+    // The maps open before the map asks for its first tiles (only the headers are read), so the
+    // first screen is drawn once, straight from them, at the last place you looked at.
+    crate::map::source::set_maps(&maps::map_files());
     let map = MapView::new(LatLon::new(pr.last_lat, pr.last_lon), pr.last_zoom, night_now());
     let root = gtk::Overlay::new();
     root.set_child(Some(map.widget()));
@@ -372,9 +375,12 @@ fn simulate() {
 fn reload_maps(h: &Rc<Home>) {
     let files = maps::map_files();
     let hh = h.clone();
+    // Only the headers are read: quick. Tiles already drawn stay when the maps are the same.
+    let changed = crate::map::source::set_maps(&files);
     crate::rt::spawn_local(async move {
-        crate::rt::run(async move { tokio::task::spawn_blocking(move || crate::map::source::set_maps(&files)).await.ok() }).await;
-        hh.map.reload_maps();
+        if changed {
+            hh.map.reload_maps();
+        }
         refresh(&hh);
     });
 }

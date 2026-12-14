@@ -14,12 +14,24 @@ use shumate::subclass::prelude::*;
 pub const MAX_DATA_ZOOM: u8 = 16;
 
 static MAPS: RwLock<Option<Arc<MultiMap>>> = RwLock::new(None);
+static OPEN: std::sync::Mutex<Vec<(std::path::PathBuf, Option<std::time::SystemTime>)>> = std::sync::Mutex::new(Vec::new());
+/// Changes with the maps, so tiles made from other maps aren't reused.
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Opens the downloaded maps for drawing (in the phone's language). Blocking.
-pub fn set_maps(files: &[std::path::PathBuf]) {
+/// Opens the downloaded maps for drawing (in the phone's language), unless these files are open already.
+/// Quick (only the headers are read). Returns whether the maps changed.
+pub fn set_maps(files: &[std::path::PathBuf]) -> bool {
+    let stamp: Vec<_> = files.iter().map(|f| (f.clone(), std::fs::metadata(f).and_then(|m| m.modified()).ok())).collect();
+    let mut open = OPEN.lock().unwrap();
+    if *open == stamp && (MAPS.read().unwrap().is_some() || files.is_empty()) {
+        return false;
+    }
     let lang = crate::i18n::language();
     let maps: Vec<mapsforge::MapFile> = files.iter().filter_map(|f| mapsforge::MapFile::open(f, Some(lang)).ok()).collect();
     *MAPS.write().unwrap() = (!maps.is_empty()).then(|| Arc::new(MultiMap::new(maps)));
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    *open = stamp;
+    true
 }
 
 
@@ -36,25 +48,105 @@ fn has(tags: &[Tag], k: &str) -> bool {
     tags.iter().any(|t| t.key == k)
 }
 
-/// Keeps a way only when the style draws something for it.
-fn drawn(tags: &[Tag]) -> bool {
-    tags.iter().any(|t| matches!(t.key.as_str(), "highway" | "railway" | "waterway" | "natural" | "landuse" | "leisure" | "building" | "aeroway" | "boundary" | "route" | "man_made" | "barrier") || (t.key == "amenity" && t.value == "grave_yard"))
-}
-
-/// Drops points closer together than `tol` degrees (keeps the ends).
-fn thin(ring: &[(f64, f64)], tol: f64) -> Vec<(f64, f64)> {
-    if ring.len() <= 2 || tol <= 0.0 {
-        return ring.to_vec();
+/// Douglas-Peucker in tile units: drops points closer than `tol` to the line through their neighbours.
+fn simplify(pts: &[(f64, f64)], tol: f64) -> Vec<(f64, f64)> {
+    if pts.len() <= 2 || tol <= 0.0 {
+        return pts.to_vec();
     }
-    let mut out = vec![ring[0]];
-    for &p in &ring[1..ring.len() - 1] {
-        let l = *out.last().unwrap();
-        if (p.0 - l.0).abs() > tol || (p.1 - l.1).abs() > tol {
-            out.push(p);
+    let mut keep = vec![false; pts.len()];
+    keep[0] = true;
+    keep[pts.len() - 1] = true;
+    let mut stack = vec![(0usize, pts.len() - 1)];
+    let tol2 = tol * tol;
+    while let Some((a, b)) = stack.pop() {
+        if b <= a + 1 {
+            continue;
+        }
+        let (p, q) = (pts[a], pts[b]);
+        let (dx, dy) = (q.0 - p.0, q.1 - p.1);
+        let len2 = dx * dx + dy * dy;
+        let (mut far, mut at) = (0.0, 0);
+        for (i, r) in pts.iter().enumerate().take(b).skip(a + 1) {
+            let d2 = if len2 == 0.0 {
+                (r.0 - p.0).powi(2) + (r.1 - p.1).powi(2)
+            } else {
+                let c = (r.0 - p.0) * dy - (r.1 - p.1) * dx;
+                c * c / len2
+            };
+            if d2 > far {
+                far = d2;
+                at = i;
+            }
+        }
+        if far > tol2 {
+            keep[at] = true;
+            stack.push((a, at));
+            stack.push((at, b));
         }
     }
-    out.push(ring[ring.len() - 1]);
+    pts.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
+}
+
+/// Joins lines that end where another starts (or ends) into longer lines.
+fn join(parts: Vec<Vec<(f64, f64)>>) -> Vec<Vec<(f64, f64)>> {
+    if parts.len() < 2 {
+        return parts;
+    }
+    let k = |p: (f64, f64)| ((p.0 * 16.0).round() as i64, (p.1 * 16.0).round() as i64);
+    let mut ends: std::collections::HashMap<(i64, i64), Vec<usize>> = Default::default();
+    for (i, l) in parts.iter().enumerate() {
+        ends.entry(k(l[0])).or_default().push(i);
+        ends.entry(k(l[l.len() - 1])).or_default().push(i);
+    }
+    let mut used = vec![false; parts.len()];
+    let mut out = vec![];
+    let take = |at: (f64, f64), used: &mut Vec<bool>, ends: &std::collections::HashMap<(i64, i64), Vec<usize>>| -> Option<usize> {
+        let i = *ends.get(&k(at))?.iter().find(|&&i| !used[i])?;
+        used[i] = true;
+        Some(i)
+    };
+    for start in 0..parts.len() {
+        if used[start] {
+            continue;
+        }
+        used[start] = true;
+        let mut line: std::collections::VecDeque<(f64, f64)> = parts[start].iter().copied().collect();
+        // Forwards, then backwards.
+        while let Some(i) = take(*line.back().unwrap(), &mut used, &ends) {
+            let l = &parts[i];
+            if k(l[0]) == k(*line.back().unwrap()) {
+                line.extend(l[1..].iter().copied());
+            } else {
+                line.extend(l[..l.len() - 1].iter().rev().copied());
+            }
+        }
+        while let Some(i) = take(*line.front().unwrap(), &mut used, &ends) {
+            let l = &parts[i];
+            if k(l[l.len() - 1]) == k(*line.front().unwrap()) {
+                for &p in l[..l.len() - 1].iter().rev() {
+                    line.push_front(p);
+                }
+            } else {
+                for &p in &l[1..] {
+                    line.push_front(p);
+                }
+            }
+        }
+        out.push(line.into_iter().collect());
+    }
     out
+}
+
+/// Areas the style puts a label on: park and water names, house numbers of buildings.
+fn labelled(tags: &[Tag]) -> bool {
+    if has(tags, "highway") {
+        return false;
+    }
+    let v = |k: &str| tags.iter().find(|t| t.key == k).map(|t| t.value.as_str());
+    match v("name") {
+        Some(_) => matches!(v("leisure"), Some("park" | "garden" | "nature_reserve")) || v("natural") == Some("water"),
+        None => has(tags, "addr:housenumber"),
+    }
 }
 
 fn centroid(ring: &[(f64, f64)]) -> (f64, f64) {
@@ -62,14 +154,17 @@ fn centroid(ring: &[(f64, f64)]) -> (f64, f64) {
     (ring.iter().map(|p| p.0).sum::<f64>() / n, ring.iter().map(|p| p.1).sum::<f64>() / n)
 }
 
-/// One tile as MVT bytes; empty when no map covers it.
+const EXTENT: u32 = 4096;
+
+/// One tile as MVT bytes; empty when no map covers it. Below the data zoom it holds only what the style
+/// draws at that zoom, with shapes simplified to a quarter pixel and areas smaller than a pixel left out.
 pub fn tile(x: u32, y: u32, z: u8) -> Vec<u8> {
     let Some(maps) = MAPS.read().unwrap().clone() else { return vec![] };
     if !maps.supports_tile(x, y, z) {
         return vec![];
     }
     let Ok(data) = maps.read_tile(x, y, z) else { return vec![] };
-    let mut b = TileBuilder::new(x, y, z, 4096, 64);
+    let mut b = TileBuilder::new(x, y, z, EXTENT, 64);
     if data.is_water {
         let n = mapsforge::mercator::tile_to_lat(y as f64 - 0.05, z);
         let s = mapsforge::mercator::tile_to_lat(y as f64 + 1.05, z);
@@ -77,35 +172,82 @@ pub fn tile(x: u32, y: u32, z: u8) -> Vec<u8> {
         let e = mapsforge::mercator::tile_to_lon(x as f64 + 1.05, z);
         b.layer("water").add_polygon(&[vec![(n, w), (n, e), (s, e), (s, w), (n, w)]], &[]);
     }
-    // Simplify a little at low zooms (an eighth of a pixel of 256 px tiles).
-    let span = 360.0 / (1u64 << z) as f64;
-    let tol = if z < 14 { span / 2048.0 } else { 0.0 };
-    let mut ways: Vec<&mapsforge::Way> = data.ways.iter().filter(|w| drawn(&w.tags)).collect();
-    ways.sort_by_key(|w| w.layer);
-    for w in &ways {
+    let full = z >= MAX_DATA_ZOOM;
+    // One pixel of a 256 px tile is EXTENT / 256 tile units. The data tile is drawn up to 16 times larger
+    // past the data zoom: a sixteenth of a pixel there.
+    let px = EXTENT as f64 / 256.0;
+    let tol = if full { px / 16.0 } else { px / 4.0 };
+    let proj = mapsforge::mvt::Projector::new(x, y, z, EXTENT, 64);
+    let shown = |m: Option<u8>| m.is_some_and(|m| full || m <= z);
+    let mut ways: Vec<(&mapsforge::Way, bool, bool)> = data
+        .ways
+        .iter()
+        .filter_map(|w| {
+            let closed = w.is_closed();
+            let area = closed && shown(crate::map::style::area_min_zoom(&w.tags));
+            let line = shown(crate::map::style::line_min_zoom(&w.tags, closed));
+            (area || line || (full && closed && labelled(&w.tags))).then_some((w, area, line))
+        })
+        .collect();
+    ways.sort_by_key(|w| w.0.layer);
+    // Lines with the same properties, in drawing order; one-piece open lines are joined end to end
+    // (the map files cut roads into many short pieces, and libshumate's cost is per feature).
+    let mut lines: Vec<(Vec<(&str, Value)>, Vec<Vec<(f64, f64)>>, bool)> = vec![];
+    let mut groups: std::collections::HashMap<String, usize> = Default::default();
+    for (w, area, line) in ways {
         let closed = w.is_closed();
         let p = props(&w.tags, &WAY_KEYS, w.layer);
-        let rings: Vec<Vec<(f64, f64)>> = w.rings.iter().map(|r| thin(r, tol)).collect();
-        let area_like = has(&w.tags, "building") || has(&w.tags, "landuse") || (has(&w.tags, "natural") && !has(&w.tags, "highway")) || has(&w.tags, "leisure") || has(&w.tags, "amenity") || has(&w.tags, "aeroway") || has(&w.tags, "area") || has(&w.tags, "waterway");
-        if closed && area_like {
-            b.layer("areas").add_polygon(&rings, &p);
+        if area || line {
+            let rings: Vec<Vec<(f64, f64)>> = w.rings.iter().map(|r| r.iter().map(|&(la, lo)| proj.project(la, lo)).collect()).collect();
+            let simple = || rings.iter().map(|r| simplify(r, tol)).collect::<Vec<_>>();
+            if area {
+                // Smaller than a pixel both ways: nothing to see.
+                let r = &rings[0];
+                let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+                for &(x, y) in r {
+                    (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+                }
+                if full || x1 - x0 >= px || y1 - y0 >= px {
+                    b.layer("areas").add_polygon_tile(&simple(), &p);
+                }
+            }
+            if line {
+                let mut lp = p.clone();
+                lp.push(("closed", Value::Bool(closed)));
+                if !closed && rings.len() == 1 {
+                    // Pieces of one road or river: joined below.
+                    let key = format!("{lp:?}");
+                    let i = *groups.entry(key).or_insert_with(|| {
+                        lines.push((lp, vec![], true));
+                        lines.len() - 1
+                    });
+                    lines[i].1.push(rings.into_iter().next().unwrap());
+                } else {
+                    lines.push((lp, simple(), false));
+                }
+            }
         }
-        let line_like = has(&w.tags, "highway") || has(&w.tags, "railway") || has(&w.tags, "waterway") || has(&w.tags, "boundary") || has(&w.tags, "route") || has(&w.tags, "man_made") || has(&w.tags, "barrier") || has(&w.tags, "aeroway") || (has(&w.tags, "leisure") && closed) || (has(&w.tags, "building") && false);
-        if line_like {
-            let mut lp = p.clone();
-            lp.push(("closed", Value::Bool(closed)));
-            b.layer("ways").add_multi_line(&rings, &lp);
-        }
-        // Names of areas (parks, lakes) and house numbers of buildings, at the label position.
-        if closed && (has(&w.tags, "name") || has(&w.tags, "addr:housenumber")) && !has(&w.tags, "highway") {
+        // Names of areas (parks, lakes) and house numbers of buildings, at the label position: from the
+        // data zoom on.
+        if full && closed && labelled(&w.tags) {
             let at = w.label_position.unwrap_or_else(|| centroid(&w.rings[0]));
             b.layer("labels").add_point(at.0, at.1, &p);
+        }
+    }
+    for (lp, parts, joinable) in lines {
+        if joinable {
+            // Each joined line on its own, so a label can follow it.
+            for l in join(parts) {
+                b.layer("ways").add_line_tile(&simplify(&l, tol), &lp);
+            }
+        } else {
+            b.layer("ways").add_multi_line_tile(&parts, &lp);
         }
     }
     let mut pois: Vec<&mapsforge::Poi> = data.pois.iter().collect();
     pois.sort_by_key(|p| p.layer);
     for p in pois {
-        if p.tags.iter().any(|t| POI_KEYS.contains(&t.key.as_str())) {
+        if p.tags.iter().any(|t| POI_KEYS.contains(&t.key.as_str())) && shown(crate::map::style::poi_min_zoom(&p.tags)) {
             b.layer("pois").add_point(p.lat, p.lon, &props(&p.tags, &POI_KEYS, p.layer));
         }
     }
@@ -115,8 +257,16 @@ pub fn tile(x: u32, y: u32, z: u8) -> Vec<u8> {
 mod imp {
     use super::*;
 
-    #[derive(Default)]
-    pub struct TileSource;
+    pub struct TileSource {
+        pub requests: std::rc::Rc<crate::map::pool::Requests>,
+    }
+
+    impl Default for TileSource {
+        fn default() -> Self {
+            // The encoded tiles of a few screens: deeper zooms are drawn from the data zoom's tiles.
+            Self { requests: crate::map::pool::Requests::new(crate::map::pool::Kind::Map, 24 << 20) }
+        }
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for TileSource {
@@ -128,30 +278,26 @@ mod imp {
     impl ObjectImpl for TileSource {}
 
     impl DataSourceImpl for TileSource {
+        // Unused: libshumate calls start_request.
         fn tile_data_future(&self, x: i32, y: i32, zoom_level: i32) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<glib::Bytes, glib::Error>> + 'static>> {
             Box::pin(async move {
                 if x < 0 || y < 0 || zoom_level < 0 {
                     return Ok(glib::Bytes::from_static(&[]));
                 }
-                let bytes = crate::rt::run(async move { tokio::task::spawn_blocking(move || tile(x as u32, y as u32, zoom_level as u8)).await.unwrap_or_default() }).await;
-                Ok(glib::Bytes::from_owned(bytes))
+                Ok(glib::Bytes::from_owned(crate::rt::run(async move { tokio::task::spawn_blocking(move || tile(x as u32, y as u32, zoom_level as u8)).await.unwrap_or_default() }).await))
             })
         }
 
         // The binding's default request goes through a GTask without a source object, which libshumate
         // refuses; the request is answered directly instead.
-        fn start_request(&self, x: i32, y: i32, zoom_level: i32, _c: Option<gtk::gio::Cancellable>) -> Option<shumate::DataSourceRequest> {
-            use shumate::prelude::*;
-            let req = shumate::DataSourceRequest::new(x, y, zoom_level);
-            let fut = self.tile_data_future(x, y, zoom_level);
-            let r = req.clone();
-            glib::MainContext::default().spawn_local(async move {
-                match fut.await {
-                    Ok(b) => r.emit_data(&b, true),
-                    Err(e) => r.emit_error(&e),
+        fn start_request(&self, x: i32, y: i32, zoom_level: i32, c: Option<gtk::gio::Cancellable>) -> Option<shumate::DataSourceRequest> {
+            let version = GENERATION.load(std::sync::atomic::Ordering::Relaxed);
+            Some(self.requests.start(version, x, y, zoom_level, c, move || {
+                if x < 0 || y < 0 || zoom_level < 0 {
+                    return glib::Bytes::from_static(&[]);
                 }
-            });
-            Some(req)
+                glib::Bytes::from_owned(tile(x as u32, y as u32, zoom_level as u8))
+            }))
         }
     }
 }
