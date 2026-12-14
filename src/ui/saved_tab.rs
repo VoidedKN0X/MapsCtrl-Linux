@@ -25,7 +25,7 @@ fn small(icon: &str, tip: &str, on: impl Fn() + 'static) -> gtk::Button {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let body = widgets::column();
-    body.append(&widgets::tab_title(t("Saved")));
+    body.append(&widgets::tab_head(win, t("Saved")));
     let content = vbox(0);
     body.append(&content);
     let w = win.clone();
@@ -147,8 +147,8 @@ fn render(win: &Window, c: &gtk::Box) {
     c.append(&g.root);
     // GPX.
     let row = hbox(10);
-    row.set_margin_start(16);
-    row.set_margin_end(16);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(12);
     row.set_homogeneous(true);
     let w = win.clone();

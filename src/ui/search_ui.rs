@@ -45,8 +45,8 @@ pub fn show(h: &Rc<Home>) {
     let layer = &h.search_layer;
     crate::ui::clear(layer);
     let top = hbox(10);
-    top.set_margin_start(16);
-    top.set_margin_end(16);
+    top.set_margin_start(20);
+    top.set_margin_end(20);
     top.set_margin_top(12);
     top.set_margin_bottom(12);
     let hh = h.clone();
@@ -58,8 +58,8 @@ pub fn show(h: &Rc<Home>) {
     let s = Rc::new(S { h: h.clone(), list: list.clone(), entry: entry.clone(), all: RefCell::new(vec![]), open_now: Cell::new(false), busy: Cell::new(false), generation: Cell::new(0) });
     // Chips: Open now and the quick categories.
     let chips = hbox(8);
-    chips.set_margin_start(16);
-    chips.set_margin_end(16);
+    chips.set_margin_start(20);
+    chips.set_margin_end(20);
     let open = gtk::ToggleButton::builder().label(t("Open now")).css_classes(["search-chip"]).build();
     let s2 = s.clone();
     open.connect_toggled(move |b| {
@@ -173,8 +173,8 @@ fn render(s: &Rc<S>) {
     if q.is_empty() && results.is_empty() && !busy && (has_data || !recent.is_empty() || home_p.is_some() || work_p.is_some()) {
         // Home and Work, then Recent.
         let row = hbox(10);
-        row.set_margin_start(16);
-        row.set_margin_end(16);
+        row.set_margin_start(20);
+        row.set_margin_end(20);
         row.set_margin_top(8);
         row.set_homogeneous(true);
         for (icon, label, place) in [("mapsctrl-home-symbolic", t("Home"), home_p.clone()), ("mapsctrl-work-symbolic", t("Work"), work_p.clone())] {

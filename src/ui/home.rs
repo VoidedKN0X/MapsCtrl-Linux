@@ -143,11 +143,7 @@ fn build(h: &Rc<Home>) {
         }
         refresh(&hh);
     });
-    let switcher = adw::ViewSwitcher::builder().stack(&h.stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    h.tabbar.add_css_class("ctrl-tabbar");
-    h.tabbar.set_halign(gtk::Align::Center);
-    h.tabbar.set_valign(gtk::Align::End);
-    h.tabbar.append(&switcher);
+    tab_bar(h, &tabs);
 
     build_map_overlay(h);
     h.search_layer.add_css_class("panel-page");
@@ -385,6 +381,53 @@ fn reload_maps(h: &Rc<Home>) {
     });
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, 60 tall, in the
+/// see-through bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper
+/// accent tone with its icon and name; the others show just their icon. A light tick on change.
+fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
+    let bar = &h.tabbar;
+    bar.set_spacing(2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        img.set_pixel_size(20);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = hbox(8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (h.stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::ui::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(&h.stack);
+    h.stack.connect_visible_child_name_notify(update);
+}
+
 fn update_scale(h: &Home, mpp: f64) {
     if mpp <= 0.0 {
         return;
@@ -422,12 +465,11 @@ fn build_map_overlay(h: &Rc<Home>) {
     top.add_css_class("map-top");
     top.set_valign(gtk::Align::Start);
     let row = hbox(0);
-    let mark = lbl("Maps", &["ctrl-wordmark", "title-3"], 1);
+    row.set_size_request(-1, 44);
+    let mark = crate::ui::widgets::wordmark();
     mark.set_hexpand(true);
     row.append(&mark);
-    let w = h.win.clone();
-    let you = square("avatar-default-symbolic", t("You"), move || crate::ui::settings::open_you(&w));
-    row.append(&you);
+    row.append(&crate::ui::widgets::profile_button(&h.win));
     top.append(&row);
     let pill = gtk::Button::builder().css_classes(["search-pill"]).build();
     let pr = hbox(12);
@@ -442,7 +484,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     let right = vbox(10);
     right.set_halign(gtk::Align::End);
     right.set_valign(gtk::Align::Center);
-    right.set_margin_end(16);
+    right.set_margin_end(20);
     let hh = h.clone();
     right.append(&square("mapsctrl-layers-symbolic", t("Map layers"), move || layers_sheet(&hh)));
     let hh = h.clone();
@@ -484,8 +526,8 @@ fn build_map_overlay(h: &Rc<Home>) {
     let bottom = vbox(0);
     bottom.set_valign(gtk::Align::End);
     let sr = hbox(0);
-    sr.set_margin_start(16);
-    sr.set_margin_end(16);
+    sr.set_margin_start(20);
+    sr.set_margin_end(20);
     sr.set_margin_top(6);
     sr.set_margin_bottom(6);
     let scale = vbox(2);

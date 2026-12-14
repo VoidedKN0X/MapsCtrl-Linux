@@ -14,13 +14,16 @@ use crate::ui::vbox;
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let body = widgets::column();
-    body.append(&widgets::tab_title(t("More")));
+    body.append(&widgets::tab_head(win, t("More")));
     let content = vbox(0);
     body.append(&content);
     let (w, c2) = (win.clone(), content.clone());
     let render = move || render(&w, &c2);
     render();
     bus::watch(&content, Topic::Settings, render);
+    let sp = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    sp.set_size_request(-1, widgets::BOTTOM_CLEARANCE);
+    body.append(&sp);
     widgets::scroll(&body).upcast()
 }
 
