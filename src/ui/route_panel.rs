@@ -382,7 +382,8 @@ fn start_sheet(h: &Rc<Home>, for_start: bool) {
     let close = {
         let d = dialog.clone();
         move || {
-            if let Some(d) = d.borrow().as_ref() {
+            let d_now = d.borrow().clone();
+            if let Some(d) = d_now.as_ref() {
                 d.close();
             }
         }

@@ -143,6 +143,8 @@ fn css(dark: bool, black: bool) -> String {
     let (_, reduce) = OPTIONS.with(|o| o.get());
     let t = Tonal::from_seed(seed(), dark);
     let bg = if black && dark { Rgb(0.0, 0.0, 0.0) } else { t.background };
+    // The page colour under the page inside the bars' blur (HazeStyle backgroundColor).
+    crate::ui::blurbar::set_backdrop(bg.0, bg.1, bg.2);
     // The fixed parts of the palette (BaseDark / BaseLight): what withTonal leaves alone.
     let (inactive, knob_off, progress_fill, error, on_error, error_container, on_error_container, warning, ok) = if dark {
         (rgb(0x7A7E87), rgb(0x7A7E87), t.text, rgb(0xFB7185), rgb(0x000000), rgb(0x2A1517), rgb(0xFFB3B3), rgb(0xFBBF24), rgb(0x34D399))

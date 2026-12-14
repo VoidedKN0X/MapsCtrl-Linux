@@ -66,5 +66,7 @@
  "{n} mi": "{n} mi",
  "{n}%": "{n}%",
  "↑ {h}": "↑ {h}",
- "↓ {h}": "↓ {h}"
+ "↓ {h}": "↓ {h}",
+ "Run in the background": "Op de achtergrond draaien",
+ "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "Navigatie, route opnemen en kaartdownloads gaan door nadat je MapsCtrl sluit. Uit: ze stoppen wanneer je het sluit."
 }

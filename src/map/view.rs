@@ -129,7 +129,8 @@ impl MapView {
             let v = MapView(i);
             let _ = g;
             let p = v.at(x, y);
-            if let Some(f) = v.0.on_tap.borrow().clone() {
+            let f_now = v.0.on_tap.borrow().clone();
+            if let Some(f) = f_now {
                 f(p, x, y);
             }
         });
@@ -140,7 +141,8 @@ impl MapView {
             let Some(i) = weak.upgrade() else { return };
             let v = MapView(i);
             let p = v.at(x, y);
-            if let Some(f) = v.0.on_long_press.borrow().clone() {
+            let f_now = v.0.on_long_press.borrow().clone();
+            if let Some(f) = f_now {
                 f(p);
             }
         });
@@ -152,7 +154,8 @@ impl MapView {
         drag.connect_drag_update(move |_, dx, dy| {
             if dx.hypot(dy) > 12.0 {
                 if let Some(i) = weak.upgrade() {
-                    if let Some(f) = i.on_user_pan.borrow().clone() {
+                    let f_now = i.on_user_pan.borrow().clone();
+                    if let Some(f) = f_now {
                         f();
                     }
                 }
@@ -164,7 +167,8 @@ impl MapView {
         let weak = Rc::downgrade(&this.0);
         zoom2.connect_begin(move |_, _| {
             if let Some(i) = weak.upgrade() {
-                if let Some(f) = i.on_user_pan.borrow().clone() {
+                let f_now = i.on_user_pan.borrow().clone();
+                if let Some(f) = f_now {
                     f();
                 }
             }
@@ -211,7 +215,8 @@ impl MapView {
 
     /// The downloaded maps changed (they're reopened by the caller): draw again.
     pub fn reload_maps(&self) {
-        if let Some(l) = self.0.vector.borrow().as_ref() {
+        let l_now = self.0.vector.borrow().clone();
+        if let Some(l) = l_now.as_ref() {
             l.refresh();
         }
     }
@@ -223,7 +228,8 @@ impl MapView {
         self.0.night.set(night);
         crate::map::hillshade::set_magnitude(if night { crate::map::style::NIGHT.hill_magnitude } else { crate::map::style::DAY.hill_magnitude });
         self.build_vector();
-        if let Some(s) = self.0.shade.borrow().as_ref() {
+        let s_now = self.0.shade.borrow().clone();
+        if let Some(s) = s_now.as_ref() {
             s.refresh();
         }
         self.0.area.queue_draw();

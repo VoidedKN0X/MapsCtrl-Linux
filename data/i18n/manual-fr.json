@@ -66,5 +66,7 @@
  "{n} mi": "{n} mi",
  "{n}%": "{n} %",
  "↑ {h}": "↑ {h}",
- "↓ {h}": "↓ {h}"
+ "↓ {h}": "↓ {h}",
+ "Run in the background": "Fonctionner en arrière-plan",
+ "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "La navigation, l'enregistrement de trace et les téléchargements de cartes continuent après la fermeture de MapsCtrl. Désactivé : ils s'arrêtent quand vous le fermez."
 }
