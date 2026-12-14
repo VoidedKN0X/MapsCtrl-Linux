@@ -39,8 +39,10 @@ button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-s
 
 /* Top bars of pushed screens (ScreenTopBar): a 44 square back button with a thin edge, the title on the
    left (titleLarge: 18, semibold), no fill. */
-headerbar.ctrl-backbar { padding: 12px 12px 12px 20px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
-headerbar.ctrl-backbar .square-button { margin-right: 14px; }
+/* With the header bar's own 6 a side: the back square 20 from the left, the last action 20 from the right
+   (ScreenTopBar: Gutter on both sides). */
+headerbar.ctrl-backbar { padding: 12px 14px 12px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .back-title { font-size: 18px; font-weight: 600; }
 
