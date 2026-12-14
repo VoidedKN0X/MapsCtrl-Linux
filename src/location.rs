@@ -122,7 +122,7 @@ async fn connect() -> Result<gio::DBusProxy, glib::Error> {
     let set = |name: &str, v: glib::Variant| {
         bus.call_future(Some("org.freedesktop.GeoClue2"), &path, "org.freedesktop.DBus.Properties", "Set", Some(&("org.freedesktop.GeoClue2.Client", name, v).to_variant()), None, gio::DBusCallFlags::NONE, 5000)
     };
-    set("DesktopId", crate::APP_ID.to_variant()).await?;
+    set("DesktopId", crate::app_id().to_variant()).await?;
     // 8 = exact (GPS).
     set("RequestedAccuracyLevel", 8u32.to_variant()).await?;
     set("DistanceThreshold", 0u32.to_variant()).await?;

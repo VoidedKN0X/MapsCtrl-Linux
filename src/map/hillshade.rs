@@ -26,9 +26,13 @@ pub fn set_magnitude(m: u8) {
     *MAGNITUDE.lock().unwrap() = m;
 }
 
+/// Changes when the elevation tiles do, so shaded tiles made before aren't reused.
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Forgets cached tiles (some were added or deleted).
 pub fn reset() {
     CACHE.lock().unwrap().take();
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
 fn dem(name: &str) -> Option<Arc<Dem>> {
@@ -38,6 +42,14 @@ fn dem(name: &str) -> Option<Arc<Dem>> {
             if let Some(d) = m.get(name) {
                 return d.clone();
             }
+        }
+    }
+    // One load at a time, so the workers shading neighbouring tiles don't each unpack the same file.
+    static LOADING: Mutex<()> = Mutex::new(());
+    let _one = LOADING.lock().unwrap();
+    if let Some((m, _)) = CACHE.lock().unwrap().as_ref() {
+        if let Some(d) = m.get(name) {
+            return d.clone();
         }
     }
     let loaded = (|| {
@@ -180,8 +192,16 @@ fn png(rgba: &[u8], w: u32, h: u32) -> Vec<u8> {
 mod imp {
     use super::*;
 
-    #[derive(Default)]
-    pub struct ShadeSource;
+    pub struct ShadeSource {
+        requests: std::rc::Rc<crate::map::pool::Requests>,
+    }
+
+    impl Default for ShadeSource {
+        fn default() -> Self {
+            // Made after the map's own tiles, on the same few threads.
+            Self { requests: crate::map::pool::Requests::new(crate::map::pool::Kind::Shade, 8 << 20) }
+        }
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for ShadeSource {
@@ -192,30 +212,25 @@ mod imp {
 
     impl ObjectImpl for ShadeSource {}
 
+    fn shade(x: i32, y: i32, zoom: i32) -> glib::Bytes {
+        let bytes = if x < 0 || y < 0 || (zoom as u32) < MIN_ZOOM { vec![] } else { tile(x as u32, y as u32, zoom as u8) };
+        if bytes.is_empty() {
+            // A fully transparent tile.
+            return glib::Bytes::from_owned(png(&[0u8; 4], 1, 1));
+        }
+        glib::Bytes::from_owned(bytes)
+    }
+
     impl DataSourceImpl for ShadeSource {
+        // Unused: libshumate calls start_request.
         fn tile_data_future(&self, x: i32, y: i32, zoom: i32) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<glib::Bytes, glib::Error>> + 'static>> {
-            Box::pin(async move {
-                let bytes = if x < 0 || y < 0 || (zoom as u32) < MIN_ZOOM { vec![] } else { crate::rt::run(async move { tokio::task::spawn_blocking(move || tile(x as u32, y as u32, zoom as u8)).await.unwrap_or_default() }).await };
-                if bytes.is_empty() {
-                    // A fully transparent tile.
-                    return Ok(glib::Bytes::from_owned(png(&vec![0u8; 4], 1, 1)));
-                }
-                Ok(glib::Bytes::from_owned(bytes))
-            })
+            Box::pin(async move { Ok(crate::rt::run(async move { tokio::task::spawn_blocking(move || shade(x, y, zoom)).await.unwrap_or_else(|_| shade(-1, -1, 0)) }).await) })
         }
 
-        fn start_request(&self, x: i32, y: i32, zoom: i32, _c: Option<gtk::gio::Cancellable>) -> Option<shumate::DataSourceRequest> {
-            use shumate::prelude::*;
-            let req = shumate::DataSourceRequest::new(x, y, zoom);
-            let fut = self.tile_data_future(x, y, zoom);
-            let r = req.clone();
-            glib::MainContext::default().spawn_local(async move {
-                match fut.await {
-                    Ok(b) => r.emit_data(&b, true),
-                    Err(e) => r.emit_error(&e),
-                }
-            });
-            Some(req)
+        fn start_request(&self, x: i32, y: i32, zoom: i32, c: Option<gtk::gio::Cancellable>) -> Option<shumate::DataSourceRequest> {
+            // Shaded differently by day and night.
+            let version = (GENERATION.load(std::sync::atomic::Ordering::Relaxed) << 8) | *MAGNITUDE.lock().unwrap() as u64;
+            Some(self.requests.start(version, x, y, zoom, c, move || shade(x, y, zoom)))
         }
     }
 }

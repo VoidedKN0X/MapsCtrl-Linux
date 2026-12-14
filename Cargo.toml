@@ -35,6 +35,9 @@ flate2 = "1"
 regex-lite = "0.1"
 quick-xml = "0.37"
 uuid = { version = "1", features = ["v4"] }
+# musl's malloc takes one lock for all threads: map tiles made and drawn on several threads were slower
+# than on one. mimalloc replaces it for the whole process (see build.rs).
+mimalloc = { version = "0.1", default-features = false, features = ["override"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

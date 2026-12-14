@@ -82,6 +82,6 @@ pub fn beep() {
     use gio::prelude::*;
     let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) else { return };
     let hints = gtk::glib::VariantDict::new(None);
-    let args = (crate::APP_ID, "bell-terminal", hints.end(), -1i32).to_variant();
+    let args = (crate::app_id(), "bell-terminal", hints.end(), -1i32).to_variant();
     bus.call(Some("org.sigxcpu.Feedback"), "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", "TriggerFeedback", Some(&args), None, gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
 }

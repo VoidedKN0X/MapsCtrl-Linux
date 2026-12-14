@@ -85,6 +85,12 @@ python3 -I scripts/icons.py                        # the symbolic icons from dat
 `crates/mapsforge` (Mapsforge map reader and vector tile encoder) and `crates/brouter` (BRouter port)
 build and test on their own with `cargo test`.
 
+For testing on a phone without touching a running MapsCtrl or its data: `MAPSCTRL_TEST=1` (its own app
+id and keyring items) with `XDG_DATA_HOME`/`XDG_CONFIG_HOME`/`XDG_CACHE_HOME` pointing at a test folder;
+`MAPSCTRL_FAKE_FIX=lat,lon` for a position, `MAPSCTRL_TAB`/`MAPSCTRL_PAGE` to open a screen.
+`MAPSCTRL_BENCH=lat,lon mapsctrl` times making and drawing whole screens of map tiles there from the
+downloaded maps (no window; `MAPSCTRL_BENCH_SCALE=3` for the phone's display scale).
+
 ## Licence and credits
 
 GPL-3.0-only, like MapsCtrl. Map data © OpenStreetMap contributors (ODbL), maps and search data from
