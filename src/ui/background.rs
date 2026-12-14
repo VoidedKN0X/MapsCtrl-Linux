@@ -34,7 +34,7 @@ fn downloading() -> bool {
 
 /// Something is running that should outlive the window.
 pub fn keeps_running() -> bool {
-    crate::nav::navigating() || crate::saved::recorder::recording() || downloading()
+    crate::data::prefs::load().run_in_background && (crate::nav::navigating() || crate::saved::recorder::recording() || downloading())
 }
 
 /// Download progress over everything with a known size, in percent.

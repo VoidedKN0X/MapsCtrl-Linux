@@ -100,7 +100,8 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
                 let (k, rr) = (kind.clone(), render2.clone());
                 kinds.append(&choice(l, kind.get() == i, move || {
                     k.set(i);
-                    if let Some(f) = rr.borrow().as_ref() {
+                    let f_now = rr.borrow().clone();
+                    if let Some(f) = f_now.as_ref() {
                         f()
                     }
                 }));
@@ -115,7 +116,8 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
                 let (o, rr) = (offset.clone(), render2.clone());
                 days.append(&choice(&label, offset.get() == d, move || {
                     o.set(d);
-                    if let Some(f) = rr.borrow().as_ref() {
+                    let f_now = rr.borrow().clone();
+                    if let Some(f) = f_now.as_ref() {
                         f()
                     }
                 }));
@@ -138,7 +140,8 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
             2 => TransitTime::ArriveBy(at),
             _ => TransitTime::Now,
         };
-        if let Some(d) = d2.borrow().as_ref() {
+        let d_now = d2.borrow().clone();
+        if let Some(d) = d_now.as_ref() {
             d.close();
         }
         nav::set_transit_time(tt);

@@ -1,6 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! MapsCtrl for Linux phones: private, offline maps and navigation, on GTK4/libadwaita and libshumate.
 
+/// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
+/// `testhooks` feature; release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: ::std::result::Result<String, ::std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
+/// Forgets a test hook once it has been used (testhooks builds only).
+#[macro_export]
+macro_rules! unhook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        unsafe {
+            std::env::remove_var($name)
+        };
+    }};
+}
+
 mod bus;
 mod data;
 mod fmt;
@@ -31,15 +55,15 @@ pub const APP_ID: &str = "com.vknxworks.MapsCtrl";
 /// test folder too.
 pub fn app_id() -> &'static str {
     static ID: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
-    ID.get_or_init(|| if std::env::var("MAPSCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.MapsCtrl.Test" } else { APP_ID })
+    ID.get_or_init(|| if crate::hook!("MAPSCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.MapsCtrl.Test" } else { APP_ID })
 }
 
 fn main() -> gtk::glib::ExitCode {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("MAPSCTRL_LOG").unwrap_or_else(|_| "warn,mapsctrl=info".into()))
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
     let _ = rt::rt();
-    if let Ok(v) = std::env::var("MAPSCTRL_BENCH") {
+    if let Ok(v) = crate::hook!("MAPSCTRL_BENCH") {
         map::bench::run(&v);
         return gtk::glib::ExitCode::SUCCESS;
     }

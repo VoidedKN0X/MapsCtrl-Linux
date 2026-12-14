@@ -164,9 +164,14 @@ fn build(h: &Rc<Home>) {
     h.root.add_overlay(&bar);
     // MAPSCTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab page for 4 s and
     // prints the frame times (with or without blur: CTRL_BLUR=0).
-    if crate::app_id().ends_with(".Test") {
-        if let Some(secs) = std::env::var("MAPSCTRL_TEST_FRAMES").ok().and_then(|v| v.parse().ok()) {
-            crate::ui::frametest::schedule(&h.pages, secs);
+    #[cfg(feature = "testhooks")]
+    {
+        crate::ui::frametest::schedule(&h.pages, "MAPSCTRL_TEST_FRAMES");
+        // MAPSCTRL_TEST_PAN=12: after 12 s, pans the map for 4 s (left and back at 1500 px/s, as a
+        // fling does) and prints the frame times, to measure the map under the blurred tab bar.
+        if let Some(secs) = crate::hook!("MAPSCTRL_TEST_PAN").ok().and_then(|v| v.parse::<u32>().ok()) {
+            let m = h.map.clone();
+            gtk::glib::timeout_add_seconds_local_once(secs, move || pan_test(&m));
         }
     }
 
@@ -236,7 +241,7 @@ fn build(h: &Rc<Home>) {
     let hh = h.clone();
     bus::watch(&h.root, Topic::Terrain, move || hh.map.set_hillshading(prefs::load().hillshading && !terrain::files().is_empty(), true));
     h.map.set_hillshading(prefs::load().hillshading && !terrain::files().is_empty(), false);
-    if let Ok(v) = std::env::var("MAPSCTRL_FAKE_FIX") {
+    if let Ok(v) = crate::hook!("MAPSCTRL_FAKE_FIX") {
         let parts: Vec<f64> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
         if parts.len() >= 2 {
             crate::location::set_fake(crate::location::Fix { point: LatLon::new(parts[0], parts[1]), accuracy: 8.0, bearing: parts.get(2).map(|b| *b as f32), speed: parts.get(3).map(|s| *s as f32), time: crate::fmt::now_ms() });
@@ -246,10 +251,10 @@ fn build(h: &Rc<Home>) {
     crate::location::start("map");
     refresh(h);
     // For checking screens on a device: MAPSCTRL_TAB=saved, MAPSCTRL_PAGE=you|settings|licences|search|layers.
-    if let Ok(tb) = std::env::var("MAPSCTRL_TAB") {
+    if let Ok(tb) = crate::hook!("MAPSCTRL_TAB") {
         h.stack.set_visible_child_name(&tb);
     }
-    if let Ok(pg) = std::env::var("MAPSCTRL_PAGE") {
+    if let Ok(pg) = crate::hook!("MAPSCTRL_PAGE") {
         let hh = h.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || open_target(&hh, &pg));
     }
@@ -284,7 +289,7 @@ fn open_target(h: &Rc<Home>, target: &str) {
                 }
                 if let Some(t) = crate::saved::tracks().first() {
                     nav::follow_track(t, crate::routing::TravelMode::Bike);
-                    if std::env::var("MAPSCTRL_SIMULATE").is_ok() {
+                    if crate::hook!("MAPSCTRL_SIMULATE").is_ok() {
                         simulate();
                     }
                 }
@@ -343,7 +348,7 @@ fn open_target(h: &Rc<Home>, target: &str) {
                             let r = r.clone();
                             nav::close();
                             nav::start(r, d, vec![], false, None);
-                            if std::env::var("MAPSCTRL_SIMULATE").is_ok() {
+                            if crate::hook!("MAPSCTRL_SIMULATE").is_ok() {
                                 simulate();
                             }
                             glib::ControlFlow::Break
@@ -413,7 +418,7 @@ fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
         img.set_pixel_size(20);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = hbox(8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -721,7 +726,8 @@ fn layers_sheet(h: &Rc<Home>) {
     let d: Rc<RefCell<Option<adw::Dialog>>> = Rc::new(RefCell::new(None));
     let (hh, d2) = (h.clone(), d.clone());
     g.add(&crate::ui::widgets::nav_row(t("Terrain data"), Some(t("Download or delete it per map in Downloads")), Some("mapsctrl-download-symbolic"), move || {
-        if let Some(d) = d2.borrow().as_ref() {
+        let d_now = d2.borrow().clone();
+        if let Some(d) = d_now.as_ref() {
             d.close();
         }
         hh.stack.set_visible_child_name("downloads");
@@ -857,4 +863,36 @@ pub fn on_nav_changed(h: &Rc<Home>, started: bool) {
 
 pub fn set_tab(h: &Rc<Home>, name: &str) {
     h.stack.set_visible_child_name(name);
+}
+
+/// Test builds: pans the map for 4 s, one step a frame, and prints the frame times.
+#[cfg(feature = "testhooks")]
+fn pan_test(m: &MapView) {
+    let Some(clock) = m.widget().frame_clock() else { return };
+    let start = m.camera();
+    let t0 = clock.frame_time();
+    let times = Rc::new(RefCell::new(Vec::<i64>::new()));
+    let t2 = times.clone();
+    let handler = Cell::new(Some(clock.connect_after_paint(move |c| t2.borrow_mut().push(c.frame_time()))));
+    let (m, c2) = (m.clone(), clock.clone());
+    m.widget().clone().add_tick_callback(move |_, c| {
+        let t = (c.frame_time() - t0) as f64 / 1_000_000.0;
+        let d = 1500.0 * if t % 2.0 < 1.0 { t % 2.0 } else { 2.0 - t % 2.0 };
+        let lon = start.center.lon + d * start.meters_per_pixel / (111_320.0 * start.center.lat.to_radians().cos());
+        m.move_to(LatLon::new(start.center.lat, lon), None, false, 0.0);
+        if t < 4.0 {
+            return gtk::glib::ControlFlow::Continue;
+        }
+        if let Some(h) = handler.take() {
+            c2.disconnect(h);
+        }
+        let mut d: Vec<f64> = times.borrow().windows(2).map(|w| (w[1] - w[0]) as f64 / 1000.0).collect();
+        d.sort_by(|a, b| a.total_cmp(b));
+        if let Some(last) = d.last() {
+            let n = d.len();
+            let mean = d.iter().sum::<f64>() / n as f64;
+            eprintln!("TEST frames: map pan blur={} frames={} mean={mean:.1}ms median={:.1}ms p95={:.1}ms max={last:.1}ms fps={:.1}", crate::ui::blurbar::enabled(), n + 1, d[n / 2], d[(n * 95 / 100).min(n - 1)], 1000.0 / mean);
+        }
+        gtk::glib::ControlFlow::Break
+    });
 }

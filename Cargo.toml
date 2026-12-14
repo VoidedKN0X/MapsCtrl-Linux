@@ -8,6 +8,10 @@ description = "MapsCtrl for Linux phones: private, offline maps and navigation (
 [workspace]
 exclude = ["crates/brouter", "crates/mapsforge"]
 
+[features]
+# Test and debug hooks (MAPSCTRL_TEST, _TAB, _PAGE, …, the frame test): off in releases.
+testhooks = []
+
 [dependencies]
 gtk = { package = "gtk4", version = "0.11", features = ["v4_22"] }
 gio = { version = "0.22", features = ["v2_70"] }

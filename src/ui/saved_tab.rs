@@ -264,7 +264,8 @@ fn track_sheet(win: &Window, track: &SavedTrack) {
     let dialog: Rc<RefCell<Option<adw::Dialog>>> = Rc::new(RefCell::new(None));
     let (d2, t2) = (dialog.clone(), track.clone());
     actions.append(&widgets::cta(t("Follow"), Some("mapsctrl-navigation-symbolic"), move |_| {
-        if let Some(d) = d2.borrow().as_ref() {
+        let d_now = d2.borrow().clone();
+        if let Some(d) = d_now.as_ref() {
             d.close();
         }
         if let Some(h) = crate::ui::home::current() {
@@ -279,7 +280,8 @@ fn track_sheet(win: &Window, track: &SavedTrack) {
     let show = gtk::Button::builder().label(t("Show on map")).css_classes(["map-button"]).build();
     let (d2, pts) = (dialog.clone(), points.clone());
     show.connect_clicked(move |_| {
-        if let Some(d) = d2.borrow().as_ref() {
+        let d_now = d2.borrow().clone();
+        if let Some(d) = d_now.as_ref() {
             d.close();
         }
         if let Some(h) = crate::ui::home::current() {

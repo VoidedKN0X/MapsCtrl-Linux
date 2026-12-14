@@ -152,6 +152,10 @@ fn render(win: &Window, c: &gtk::Box) {
         prefs::update(|p| p.keep_screen_on = v);
         crate::ui::background::update();
     }));
+    g.add(&widgets::switch_row(t("Run in the background"), Some(t("Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.")), Some("mapsctrl-navigation-symbolic"), s.run_in_background, |v| {
+        prefs::update(|p| p.run_in_background = v);
+        crate::ui::background::update();
+    }));
     c.append(&g.root);
     // Public transport.
     let g = Group::new(Some(t("Public transport"))).with_footer(t("When you pick Transit, MapsCtrl sends your start and destination points and the time you chose to api.transitous.org, a free, community-run service, and nothing else. Turn this off to hide Transit; nothing is ever sent unless you pick it."));

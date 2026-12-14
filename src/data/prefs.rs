@@ -32,6 +32,9 @@ pub struct Prefs {
     pub ntfy_server: String,
     pub ntfy_topic: String,
     pub keep_screen_on: bool,
+    /// "Run in the background": navigation, track recording and downloads go on after the window
+    /// closes (as Android's foreground services). Off: they stop with the window.
+    pub run_in_background: bool,
     pub last_lat: f64,
     pub last_lon: f64,
     pub last_zoom: f64,
@@ -67,6 +70,7 @@ impl Default for Prefs {
             ntfy_server: String::new(),
             ntfy_topic: String::new(),
             keep_screen_on: true,
+            run_in_background: true,
             last_lat: 50.8467,
             last_lon: 4.3525,
             last_zoom: 4.0,

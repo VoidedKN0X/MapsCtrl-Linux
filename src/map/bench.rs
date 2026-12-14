@@ -39,7 +39,7 @@ pub fn run(arg: &str) {
 
     // Per tile, one at a time.
     println!("zoom tiles  encode-ms/tile(avg,max)  kB/tile");
-    let zooms: Vec<u8> = std::env::var("MAPSCTRL_BENCH_ZOOMS").ok().map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect()).unwrap_or(vec![8, 10, 12, 13, 14, 15, 16]);
+    let zooms: Vec<u8> = crate::hook!("MAPSCTRL_BENCH_ZOOMS").ok().map(|v| v.split(',').filter_map(|s| s.parse().ok()).collect()).unwrap_or(vec![8, 10, 12, 13, 14, 15, 16]);
     for z in zooms {
         let tiles = screen(lat, lon, z);
         let (mut sum, mut max, mut bytes) = (0.0f64, 0.0f64, 0usize);
@@ -69,13 +69,13 @@ pub fn run(arg: &str) {
     // Whole screens through libshumate (data + render), all tiles of a screen at once, as the map asks.
     let mut style = crate::map::style::style(false);
     // MAPSCTRL_BENCH_KEEP=fill,line,symbol,background: only these style layer types.
-    if let Ok(keep) = std::env::var("MAPSCTRL_BENCH_KEEP") {
+    if let Ok(keep) = crate::hook!("MAPSCTRL_BENCH_KEEP") {
         let mut v: serde_json::Value = serde_json::from_str(&style).unwrap();
         let keep: Vec<&str> = keep.split(',').collect();
         v["layers"].as_array_mut().unwrap().retain(|l| keep.contains(&l["type"].as_str().unwrap_or("")));
         style = v.to_string();
     }
-    let scale: i32 = std::env::var("MAPSCTRL_BENCH_SCALE").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
+    let scale: i32 = crate::hook!("MAPSCTRL_BENCH_SCALE").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
     let t = Instant::now();
     let r = shumate::VectorRenderer::new("bench", &style).expect("style");
     println!("style parse: {:.1} ms", ms(t));
@@ -96,7 +96,7 @@ pub fn run(arg: &str) {
         steps.push((format!("zoom out z{z}"), lat, lon, z));
     }
     steps.push(("start again z14".into(), lat, lon, 14));
-    if let Ok(only) = std::env::var("MAPSCTRL_BENCH_ONLY") {
+    if let Ok(only) = crate::hook!("MAPSCTRL_BENCH_ONLY") {
         steps.retain(|s| s.0.contains(&only));
     }
     println!("step                 tiles  first-ms  all-ms");
@@ -117,7 +117,7 @@ pub fn run(arg: &str) {
                     if first.get() == 0.0 {
                         first.set(ms(t));
                     }
-                    if std::env::var("MAPSCTRL_BENCH_TILES").is_ok() {
+                    if crate::hook!("MAPSCTRL_BENCH_TILES").is_ok() {
                         println!("  {z}/{x}/{y} done at {:.1} ms", ms(t));
                     }
                     if let Err(e) = res {

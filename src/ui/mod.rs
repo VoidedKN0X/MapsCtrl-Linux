@@ -110,4 +110,5 @@ pub fn tap_row(icon: &str, text: &str, sub: Option<&str>, on: impl Fn() + 'stati
     b
 }
 pub mod blurbar;
+#[cfg(feature = "testhooks")]
 pub mod frametest;
