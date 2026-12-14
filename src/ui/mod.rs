@@ -109,3 +109,5 @@ pub fn tap_row(icon: &str, text: &str, sub: Option<&str>, on: impl Fn() + 'stati
     b.connect_clicked(move |_| on());
     b
 }
+pub mod blurbar;
+pub mod frametest;

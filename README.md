@@ -66,14 +66,13 @@ Everything MapsCtrl for Android does, on a Linux phone:
 - **English, Dutch, French and German.** Your position comes from GeoClue and stays on the phone.
 - **The Ctrl Tonal look**: every screen in tones of one colour, MapsCtrl's sky blue or, with **Colour
   from wallpaper** (on by default), the phone's accent colour; light, dark and pure black themes; cards
-  as solid rounded blocks, a floating pill tab bar, and **Reduce transparency** for a solid tab bar.
+  as solid rounded blocks, a floating pill tab bar that blurs the map and lists under it, and **Reduce transparency** for a solid tab bar.
 - **Easter egg:** zoom the map all the way out and the world says hello.
 
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (apps can't ask for that
 there; the settings are still kept in backups), Android's text-to-speech settings (MapsCtrl shows which
 speech engine it uses instead), Android's location permission screen (GeoClue asks through Phosh;
-Settings can ask again), and the blur under the floating tab bar (GTK can't blur what lies behind a
-widget, so the bar's tone is denser instead). "Colour from wallpaper" uses the accent colour picked in
+Settings can ask again). "Colour from wallpaper" uses the accent colour picked in
 the phone's settings, as Phosh has no wallpaper colours. Moving the 0.2.0 Android maps (`.mwm`) has no meaning here.
 
 ## Build
@@ -94,6 +93,8 @@ build and test on their own with `cargo test`.
 For testing on a phone without touching a running MapsCtrl or its data: `MAPSCTRL_TEST=1` (its own app
 id and keyring items) with `XDG_DATA_HOME`/`XDG_CONFIG_HOME`/`XDG_CACHE_HOME` pointing at a test folder;
 `MAPSCTRL_FAKE_FIX=lat,lon` for a position, `MAPSCTRL_TAB`/`MAPSCTRL_PAGE` to open a screen.
+`MAPSCTRL_TEST_FRAMES=12` scrolls the visible tab page for 4 s after 12 s and prints the frame times
+(`CTRL_BLUR=0` turns the tab bar's blur off, `CTRL_BLUR_RADIUS=20` sets its radius).
 `MAPSCTRL_BENCH=lat,lon mapsctrl` times making and drawing whole screens of map tiles there from the
 downloaded maps (no window; `MAPSCTRL_BENCH_SCALE=3` for the phone's display scale).
 

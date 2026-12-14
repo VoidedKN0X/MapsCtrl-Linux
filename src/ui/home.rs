@@ -38,6 +38,8 @@ pub struct Home {
     pub pick_stop: Cell<bool>,
     pub nav_panned: Cell<bool>,
     root: gtk::Overlay,
+    /// The map with the tab pages and its buttons over it: what the tab bar blurs.
+    under: gtk::Overlay,
     map_layer: RefCell<Vec<gtk::Widget>>,
     tabbar: gtk::Box,
     pages: gtk::Stack,
@@ -75,7 +77,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     crate::map::source::set_maps(&maps::map_files());
     let map = MapView::new(LatLon::new(pr.last_lat, pr.last_lon), pr.last_zoom, night_now());
     let root = gtk::Overlay::new();
-    root.set_child(Some(map.widget()));
+    let under = gtk::Overlay::new();
+    under.set_child(Some(map.widget()));
+    root.set_child(Some(&under));
     let stack = adw::ViewStack::new();
     let pages = gtk::Stack::new();
     pages.add_css_class("panel-page");
@@ -92,6 +96,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         pick_stop: Cell::new(false),
         nav_panned: Cell::new(false),
         root: root.clone(),
+        under,
         map_layer: RefCell::new(vec![]),
         tabbar: hbox(0),
         pages,
@@ -133,7 +138,7 @@ fn build(h: &Rc<Home>) {
         h.stack.add_titled_with_icon(&gtk::Box::new(gtk::Orientation::Vertical, 0), Some(name), title, icon);
     }
     h.pages.set_visible(false);
-    h.root.add_overlay(&h.pages);
+    h.under.add_overlay(&h.pages);
     let hh = h.clone();
     h.stack.connect_visible_child_name_notify(move |s| {
         let name = s.visible_child_name().map(|n| n.to_string()).unwrap_or_else(|| "map".into());
@@ -149,7 +154,21 @@ fn build(h: &Rc<Home>) {
     h.search_layer.add_css_class("panel-page");
     h.search_layer.set_visible(false);
     h.root.add_overlay(&h.search_layer);
-    h.root.add_overlay(&h.tabbar);
+    // The bar floats over the map and the tab pages with them blurred behind it (blurbar.rs).
+    // What the bar blurs gets the page colour, so nothing sharp shows through the blur.
+    h.under.add_css_class("ctrl-blur-source");
+    let bar = crate::ui::blurbar::BlurBar::new(&h.tabbar, &h.under, 999.0, false);
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    h.tabbar.bind_property("visible", &bar, "visible").sync_create().build();
+    h.root.add_overlay(&bar);
+    // MAPSCTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab page for 4 s and
+    // prints the frame times (with or without blur: CTRL_BLUR=0).
+    if crate::app_id().ends_with(".Test") {
+        if let Some(secs) = std::env::var("MAPSCTRL_TEST_FRAMES").ok().and_then(|v| v.parse().ok()) {
+            crate::ui::frametest::schedule(&h.pages, secs);
+        }
+    }
 
     // Map input.
     let hh = h.clone();
@@ -561,7 +580,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     spacer.set_size_request(-1, 88);
     bottom.append(&spacer);
     for w in [top.upcast::<gtk::Widget>(), right.upcast(), bottom.upcast()] {
-        h.root.add_overlay(&w);
+        h.under.add_overlay(&w);
         h.map_layer.borrow_mut().push(w);
     }
 }
