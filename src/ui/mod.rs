@@ -70,6 +70,7 @@ pub fn vbox(spacing: i32) -> gtk::Box {
 pub fn clear(b: &gtk::Box) {
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }
 
@@ -110,5 +111,8 @@ pub fn tap_row(icon: &str, text: &str, sub: Option<&str>, on: impl Fn() + 'stati
     b
 }
 pub mod blurbar;
+pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
+#[cfg(feature = "testhooks")]
+pub mod soak;

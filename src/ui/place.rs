@@ -153,7 +153,7 @@ pub fn sheet(h: &Rc<Home>, place: &Place) -> gtk::Widget {
     route.set_hexpand(true);
     actions.append(&route);
     let save = gtk::Button::builder().css_classes(["map-button"]).build();
-    let sc = adw::ButtonContent::builder().label(if entry.is_some() { t("Saved") } else { t("Save") }).icon_name(if entry.is_some() { "mapsctrl-bookmark-filled-symbolic" } else { "mapsctrl-bookmark-symbolic" }).build();
+    let sc = adw::ButtonContent::builder().can_shrink(true).label(if entry.is_some() { t("Saved") } else { t("Save") }).icon_name(if entry.is_some() { "mapsctrl-bookmark-filled-symbolic" } else { "mapsctrl-bookmark-symbolic" }).build();
     save.set_child(Some(&sc));
     save.set_size_request(-1, 52);
     if entry.is_some() {
@@ -182,7 +182,7 @@ pub fn sheet(h: &Rc<Home>, place: &Place) -> gtk::Widget {
     for (role, set_l, is_l, icon) in [(ROLE_HOME, t("Set as home"), t("Home"), "mapsctrl-home-symbolic"), (ROLE_WORK, t("Set as work"), t("Work"), "mapsctrl-work-symbolic")] {
         let has = entry.as_ref().and_then(|e| e.role.as_deref()) == Some(role);
         let b = gtk::Button::builder().css_classes(["flat"]).build();
-        b.set_child(Some(&adw::ButtonContent::builder().label(if has { is_l } else { set_l }).icon_name(icon).build()));
+        b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).label(if has { is_l } else { set_l }).icon_name(icon).build()));
         if has {
             b.add_css_class("accent-text");
         }

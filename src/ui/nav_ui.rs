@@ -180,7 +180,7 @@ pub fn build(h: &Rc<Home>, s: &NavState) -> Vec<gtk::Widget> {
     mute.set_size_request(52, 52);
     actions.append(&mute);
     let end = gtk::Button::builder().css_classes(["map-button"]).hexpand(true).build();
-    end.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-close-symbolic").label(t("End")).build()));
+    end.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-close-symbolic").label(t("End")).build()));
     end.connect_clicked(|_| nav::stop());
     actions.append(&end);
     card.append(&actions);

@@ -155,7 +155,7 @@ fn render(win: &Window, c: &gtk::Box) {
     row.append(&widgets::cta(t("Import GPX"), Some("mapsctrl-download-symbolic"), move |_| import(&w)));
     let w = win.clone();
     let ex = gtk::Button::builder().css_classes(["map-button"]).build();
-    ex.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-upload-symbolic").label(t("Export GPX")).build()));
+    ex.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-upload-symbolic").label(t("Export GPX")).build()));
     ex.set_sensitive(!saved::places().is_empty() || !saved::tracks().is_empty());
     ex.connect_clicked(move |_| export(&w, saved::places(), saved::tracks(), "MapsCtrl.gpx"));
     row.append(&ex);

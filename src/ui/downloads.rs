@@ -167,13 +167,13 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     row.append(&widgets::cta(t("Add maps"), Some("mapsctrl-public-symbolic"), move |_| browse(&w, String::new())));
     let w = win.clone();
     let imp = gtk::Button::builder().css_classes(["map-button"]).build();
-    imp.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-file-open-symbolic").label(t("Import .map")).build()));
+    imp.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-file-open-symbolic").label(t("Import .map")).build()));
     imp.connect_clicked(move |_| import(&w));
     row.append(&imp);
     c.append(&row);
     if installed.iter().any(|m| !m.imported) {
         let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(16).build();
-        b.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
+        b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
         let w = win.clone();
         b.connect_clicked(move |b| {
             b.set_sensitive(false);

@@ -56,6 +56,8 @@ impl Window {
                 crate::saved::flush_recent();
             }
         });
+        // Closed screens are freed (release.rs).
+        crate::ui::release::watch(&win, &nav);
         let this = Self(Rc::new(Inner { win, nav, toasts, overlay }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this

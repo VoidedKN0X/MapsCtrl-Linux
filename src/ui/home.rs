@@ -161,6 +161,26 @@ fn build(h: &Rc<Home>) {
     bar.set_halign(gtk::Align::Center);
     bar.set_valign(gtk::Align::End);
     h.tabbar.bind_property("visible", &bar, "visible").sync_create().build();
+    // While the map pans, the bar shifts its blurred map along instead of blurring it again every
+    // frame (blurbar.rs): where a fixed place on the map is on screen, and a key that changes with
+    // the zoom or the rotation. Not over the tab pages (lists are blurred as they scroll).
+    {
+        let (m, pages) = (h.map.clone(), h.pages.clone());
+        let anchor = Cell::new((LatLon::default(), 0u64, (f64::NAN, f64::NAN)));
+        bar.set_tracker(move || {
+            if pages.is_visible() {
+                return None;
+            }
+            let c = m.camera();
+            let (_, key, view) = anchor.get();
+            if view != (c.zoom, c.rotation) {
+                anchor.set((c.center, key + 1, (c.zoom, c.rotation)));
+            }
+            let (place, key, _) = anchor.get();
+            let (x, y) = m.to_px(place);
+            Some((x, y, key))
+        });
+    }
     h.root.add_overlay(&bar);
     // MAPSCTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab page for 4 s and
     // prints the frame times (with or without blur: CTRL_BLUR=0).
@@ -257,6 +277,31 @@ fn build(h: &Rc<Home>) {
     if let Ok(pg) = crate::hook!("MAPSCTRL_PAGE") {
         let hh = h.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || open_target(&hh, &pg));
+    }
+    // MAPSCTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab, screen or map move, for
+    // long runs (the map moves and zooms around where it started).
+    #[cfg(feature = "testhooks")]
+    {
+        use crate::ui::soak::Step;
+        let mut steps: Vec<Step> = vec![];
+        let start = h.map.camera();
+        for (i, tab) in ["map", "saved", "map", "downloads", "map", "more", "map"].into_iter().enumerate() {
+            let hh = h.clone();
+            steps.push((tab, Rc::new(move || {
+                set_tab(&hh, tab);
+                if tab == "map" {
+                    // Around the start, a few screens away, and zoomed in or out a step.
+                    let k = i as f64 - 3.0;
+                    let d = 300.0 * k * start.meters_per_pixel / 111_320.0;
+                    hh.map.move_to(LatLon::new(start.center.lat + d / 2.0, start.center.lon + d), Some(start.zoom + (k % 2.0)), true, 0.0);
+                }
+            })));
+        }
+        for t in ["search", "settings", "you", "layers", "search:Vaduz", "licences"] {
+            let hh = h.clone();
+            steps.push((t, Rc::new(move || open_target(&hh, t))));
+        }
+        crate::ui::soak::start(h.win.widget(), "MAPSCTRL_TEST_SOAK", "MAPSCTRL_TEST_FONT", steps);
     }
 }
 
