@@ -3,7 +3,7 @@
 /* Shapes: cards and grouped lists 28 (Island), controls 14, fields 16, dialogs 30, sheets 26, chips round. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.cta):not(.mode-chip):not(.choice):not(.search-chip):not(.pin-key) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.cta):not(.mode-chip):not(.choice):not(.search-chip):not(.pin-key):not(.map-button):not(.search-pill):not(.shortcut):not(.square-button) { border-radius: 14px; }
 entry, .entry, textview.ctrl-text { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 /* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, in the text colour). */
