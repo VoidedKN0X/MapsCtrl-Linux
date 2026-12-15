@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.vknxworks.MapsCtrl</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>MapsCtrl</name>
+  <summary>Private, offline maps and navigation</summary>
+  <developer id="com.vknxworks">
+    <name>VKNXWorks</name>
+  </developer>
+  <description>
+    <p>MapsCtrl is a private, offline maps and navigation app. It shows OpenStreetMap maps you download once, then works without a connection: search, routes by car, moped, bike and on foot worked out on the phone, and turn-by-turn navigation with spoken directions.</p>
+    <p>It only goes online when you start a download, or when you ask for a public transport route. It is the Linux version of MapsCtrl for Android.</p>
+    <ul>
+      <li>Offline vector maps with hillshading</li>
+      <li>Offline search, Home and Work</li>
+      <li>Routes by car, moped, bike and on foot, with stops on the way</li>
+      <li>Turn-by-turn navigation with spoken directions</li>
+      <li>Public transport routes</li>
+      <li>Saved places and tracks, and GPX tracks to follow</li>
+      <li>App lock, in English, Dutch, French and German</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.vknxworks.MapsCtrl.desktop</launchable>
+  <url type="homepage">https://github.com/VoidedKN0X/MapsCtrl-Linux</url>
+  <url type="bugtracker">https://github.com/VoidedKN0X/MapsCtrl-Linux/issues</url>
+  <url type="vcs-browser">https://github.com/VoidedKN0X/MapsCtrl-Linux</url>
+  <categories>
+    <category>Utility</category>
+    <category>Maps</category>
+  </categories>
+  <provides>
+    <binary>mapsctrl</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>touch</control>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.7" date="2026-12-15">
+      <description>
+        <p>Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.7</url>
+    </release>
+    <release version="1.0.6" date="2026-12-14">
+      <description>
+        <p>Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.6</url>
+    </release>
+    <release version="1.0.5" date="2026-12-14">
+      <description>
+        <p>The Ctrl Tonal look of the Android app: colours from one tone (colour from the system accent by default), floating tab bar, new cards, switches and top bars, new app icon, system fonts. Tab headers with the MapsCtrl wordmark, new navigation card. Map speed from 1.0.4 unchanged.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.5</url>
+    </release>
+    <release version="1.0.4" date="2026-12-14">
+      <description>
+        <p>The map loads about 10x faster: from launch to a fully drawn map 0.8 s instead of 2.4 s at street level and 1.75 s instead of 13.5 s zoomed out; zooming and panning about 10x faster. A faster memory allocator, leaner tiles, a shared tile worker pool with caching, and no redraw at start-up.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.4</url>
+    </release>
+    <release version="1.0.3" date="2026-12-14">
+      <description>
+        <p>The map download source line in Add maps is now aligned with the rows below it.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.3</url>
+    </release>
+    <release version="1.0.2" date="2026-12-13">
+      <description>
+        <p>The app could make two encryption keys at once and lose data sealed with the first; background checks could hang the first time they needed the keyring.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.2</url>
+    </release>
+    <release version="1.0.1" date="2026-12-13">
+      <description>
+        <p>Background checks could hang the first time they needed the keyring.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.1</url>
+    </release>
+    <release version="1.0.0" date="2026-12-13">
+      <description>
+        <p>First release.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.0</url>
+    </release>
+  </releases>
+</component>
