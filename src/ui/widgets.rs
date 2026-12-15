@@ -152,6 +152,7 @@ impl Group {
     pub fn clear(&self) {
         while let Some(c) = self.list.first_child() {
             self.list.remove(&c);
+            crate::ui::release::removed(&c);
         }
     }
     pub fn is_empty(&self) -> bool {
@@ -351,7 +352,7 @@ pub fn progress(fraction: f64, kind: &str) -> gtk::ProgressBar {
 /// The main call to action (CtrlButton): the strong accent tone, fully round, 56px tall.
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
-    let content = adw::ButtonContent::builder().label(label).build();
+    let content = adw::ButtonContent::builder().can_shrink(true).label(label).build();
     if let Some(i) = icon {
         content.set_icon_name(i);
     }

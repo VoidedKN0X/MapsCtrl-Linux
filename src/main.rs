@@ -70,6 +70,8 @@ fn main() -> gtk::glib::ExitCode {
     gio::resources_register_include!("mapsctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
     app.connect_startup(|app| {
+        #[cfg(feature = "testhooks")]
+        ui::soak::font("MAPSCTRL_TEST_FONT");
         let p = data::prefs::load();
         theme::init("/com/vknxworks/MapsCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         if let Some(display) = gtk::gdk::Display::default() {

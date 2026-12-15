@@ -261,7 +261,7 @@ fn render(s: &Rc<S>) {
     }
     if results.len() > 1 {
         let b = gtk::Button::builder().css_classes(["flat"]).build();
-        b.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-map-symbolic").label(f("Show all {n} on the map", &[("n", &results.len())])).halign(gtk::Align::Start).build()));
+        b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-map-symbolic").label(f("Show all {n} on the map", &[("n", &results.len())])).halign(gtk::Align::Start).build()));
         b.add_css_class("accent-text");
         b.set_margin_start(8);
         let s2 = s.clone();

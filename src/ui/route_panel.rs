@@ -136,7 +136,7 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
         let active = routing::active_avoid(plan.mode, &cfg.avoid());
         let b = gtk::Button::builder().css_classes(["flat"]).margin_top(6).build();
         let text = if active.is_empty() { t("Route options").to_string() } else { f("Avoiding {list}", &[("list", &active.iter().map(|a| a.label()).collect::<Vec<_>>().join(", "))]) };
-        let c = adw::ButtonContent::builder().icon_name("mapsctrl-tune-symbolic").label(text).halign(gtk::Align::Start).build();
+        let c = adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-tune-symbolic").label(text).halign(gtk::Align::Start).build();
         b.set_child(Some(&c));
         if !active.is_empty() {
             b.add_css_class("accent-text");
