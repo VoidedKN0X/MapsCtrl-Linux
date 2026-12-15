@@ -111,7 +111,7 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
                 let label = match d {
                     0 => t("Today").to_string(),
                     1 => t("Tomorrow").to_string(),
-                    _ => today.add_days(d as i32).ok().and_then(|x| x.format("%a %e").ok()).map(|s| s.to_string()).unwrap_or_default(),
+                    _ => today.add_days(d as i32).ok().map(|x| crate::i18n::format_date(&x, "%a %e")).unwrap_or_default(),
                 };
                 let (o, rr) = (offset.clone(), render2.clone());
                 days.append(&choice(&label, offset.get() == d, move || {
