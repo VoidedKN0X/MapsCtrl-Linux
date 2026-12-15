@@ -44,15 +44,15 @@ pub fn arrival(seconds: f64) -> String {
 pub fn day_time(unix_s: i64) -> String {
     let Ok(d) = gtk::glib::DateTime::from_unix_local(unix_s) else { return String::new() };
     let today = gtk::glib::DateTime::now_local().unwrap();
-    if d.ymd() == today.ymd() { clock(unix_s) } else { format!("{} {}", d.format("%a").map(|s| s.to_string()).unwrap_or_default(), clock(unix_s)) }
+    if d.ymd() == today.ymd() { clock(unix_s) } else { format!("{} {}", crate::i18n::format_date(&d, "%a"), clock(unix_s)) }
 }
 
 pub fn date(ms: i64) -> String {
-    gtk::glib::DateTime::from_unix_local(ms / 1000).ok().and_then(|d| d.format("%x").ok()).map(|s| s.to_string()).unwrap_or_default()
+    gtk::glib::DateTime::from_unix_local(ms / 1000).ok().map(|d| crate::i18n::format_date(&d, "%x")).unwrap_or_default()
 }
 
 pub fn date_time(ms: i64) -> String {
-    gtk::glib::DateTime::from_unix_local(ms / 1000).ok().and_then(|d| d.format("%x %H:%M").ok()).map(|s| s.to_string()).unwrap_or_default()
+    gtk::glib::DateTime::from_unix_local(ms / 1000).ok().map(|d| crate::i18n::format_date(&d, "%x %H:%M")).unwrap_or_default()
 }
 
 pub fn bytes(n: u64) -> String {
