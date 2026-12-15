@@ -19,7 +19,9 @@ use crate::ui::{hbox, lbl, square, vbox};
 
 fn small(icon: &str, tip: &str, on: impl Fn() + 'static) -> gtk::Button {
     let b = square(icon, tip, on);
-    b.set_size_request(40, 40);
+    // 40 square, as Android's CtrlSquareButton(size = 40.dp): the square buttons' 44 left a track's
+    // name too little room beside four of them.
+    b.add_css_class("square-40");
     b
 }
 
