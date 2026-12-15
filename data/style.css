@@ -133,3 +133,5 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 .stat-tile { padding: 14px; border-radius: 28px; background: var(--card-bg-color); }
 .result-row label, .end-row label, button.flat .detail-row label { font-weight: 400; }
 .result-row label.heading { font-weight: 600; }
+/* Toasts over the floating tab bar's height while the tabs show. */
+toastoverlay.above-bar > toast { margin-bottom: 84px; }
