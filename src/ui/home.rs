@@ -627,7 +627,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     h.waiting.set_margin_bottom(4);
     bottom.append(&h.waiting);
     let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    spacer.set_size_request(-1, 88);
+    spacer.set_size_request(-1, 72);
     bottom.append(&spacer);
     for w in [top.upcast::<gtk::Widget>(), right.upcast(), bottom.upcast()] {
         h.under.add_overlay(&w);
