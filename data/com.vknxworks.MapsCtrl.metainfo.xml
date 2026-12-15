@@ -22,6 +22,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.MapsCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Offline maps with your saved track</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/MapsCtrl-Linux/main/data/screenshots/1-map.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Offline search</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/MapsCtrl-Linux/main/data/screenshots/2-search.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Saved places and tracks</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/MapsCtrl-Linux/main/data/screenshots/3-saved.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Map layers</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/MapsCtrl-Linux/main/data/screenshots/4-layers.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/MapsCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/MapsCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/MapsCtrl-Linux</url>

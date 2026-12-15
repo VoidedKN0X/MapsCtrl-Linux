@@ -11,6 +11,10 @@ phone, routes by car, moped, bike and on foot worked out on the phone, and turn-
 spoken directions. It only goes online when you start a download, or when you ask for a public
 transport route.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-map.png" width="200" alt="Offline maps with your saved track"> <img src="data/screenshots/2-search.png" width="200" alt="Offline search"> <img src="data/screenshots/3-saved.png" width="200" alt="Saved places and tracks"></p>
+
 ## Install on your phone (postmarketOS / Alpine, aarch64)
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
