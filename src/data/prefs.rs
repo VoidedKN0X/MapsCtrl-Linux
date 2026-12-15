@@ -350,7 +350,11 @@ pub fn save(p: &Prefs) {
     }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
         let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
+        // Only for you (it holds the ntfy topic of the ETA share).
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let written = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(&j));
+        if written.is_ok() {
             let _ = std::fs::rename(&tmp, &path);
         }
     }
