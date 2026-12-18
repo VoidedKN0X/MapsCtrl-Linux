@@ -158,18 +158,16 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
         g.add(&r);
     }
     c.append(&g.root);
-    let row = hbox(10);
-    row.set_margin_start(20);
-    row.set_margin_end(20);
-    row.set_margin_top(6);
-    row.set_homogeneous(true);
     let w = win.clone();
-    row.append(&widgets::cta(t("Add maps"), Some("mapsctrl-public-symbolic"), move |_| browse(&w, String::new())));
+    let first = widgets::cta(t("Add maps"), Some("mapsctrl-public-symbolic"), move |_| browse(&w, String::new()));
     let w = win.clone();
     let imp = gtk::Button::builder().css_classes(["map-button"]).build();
     imp.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-file-open-symbolic").label(t("Import .map")).build()));
     imp.connect_clicked(move |_| import(&w));
-    row.append(&imp);
+    let row = widgets::button_pair(&first, &imp);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
+    row.set_margin_top(6);
     c.append(&row);
     if installed.iter().any(|m| !m.imported) {
         let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(16).build();

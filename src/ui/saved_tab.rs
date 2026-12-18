@@ -119,7 +119,7 @@ fn render(win: &Window, c: &gtk::Box) {
     }
     for tr in tracks {
         let (w, t2) = (win.clone(), tr.clone());
-        let r = widgets::button_row(&tr.name, Some(&f("{length} · {date}", &[("length", &crate::fmt::distance(tr.length_m(), units)), ("date", &crate::fmt::date(tr.created))])), Some("mapsctrl-timeline-symbolic"), move || track_sheet(&w, &t2));
+        let r = widgets::button_row(&tr.name, Some(&f("{length} · {date}", &[("length", &crate::fmt::distance(tr.length_m(), units)), ("date", &crate::fmt::date_short(tr.created))])), Some("mapsctrl-timeline-symbolic"), move || track_sheet(&w, &t2));
         let t2 = tr.clone();
         r.add_suffix(&small(if tr.visible { "mapsctrl-visibility-symbolic" } else { "mapsctrl-visibility-off-symbolic" }, if tr.visible { t("Hide on the map") } else { t("Show on the map") }, move || {
             let mut x = t2.clone();
@@ -148,19 +148,17 @@ fn render(win: &Window, c: &gtk::Box) {
     }
     c.append(&g.root);
     // GPX.
-    let row = hbox(10);
-    row.set_margin_start(20);
-    row.set_margin_end(20);
-    row.set_margin_top(12);
-    row.set_homogeneous(true);
     let w = win.clone();
-    row.append(&widgets::cta(t("Import GPX"), Some("mapsctrl-download-symbolic"), move |_| import(&w)));
+    let first = widgets::cta(t("Import GPX"), Some("mapsctrl-download-symbolic"), move |_| import(&w));
     let w = win.clone();
     let ex = gtk::Button::builder().css_classes(["map-button"]).build();
     ex.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-upload-symbolic").label(t("Export GPX")).build()));
     ex.set_sensitive(!saved::places().is_empty() || !saved::tracks().is_empty());
     ex.connect_clicked(move |_| export(&w, saved::places(), saved::tracks(), "MapsCtrl.gpx"));
-    row.append(&ex);
+    let row = widgets::button_pair(&first, &ex);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
+    row.set_margin_top(12);
     c.append(&row);
 }
 

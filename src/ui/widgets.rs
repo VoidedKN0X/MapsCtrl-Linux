@@ -350,11 +350,37 @@ pub fn progress(fraction: f64, kind: &str) -> gtk::ProgressBar {
 
 
 /// The main call to action (CtrlButton): the strong accent tone, fully round, 56px tall.
+/// Two buttons side by side that go under each other when their texts don't fit the width (in
+/// Dutch, French and German they were cut off with "…" on a phone).
+pub fn button_pair(a: &gtk::Button, b: &gtk::Button) -> adw::WrapBox {
+    let w = adw::WrapBox::builder().child_spacing(10).line_spacing(10).justify(adw::JustifyMode::Fill).build();
+    for btn in [a, b] {
+        if let Some(c) = btn.child().and_downcast::<adw::ButtonContent>() {
+            c.set_can_shrink(false);
+        }
+        btn.set_hexpand(true);
+        w.append(btn);
+    }
+    w
+}
+
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     let content = adw::ButtonContent::builder().can_shrink(true).label(label).build();
-    if let Some(i) = icon {
-        content.set_icon_name(i);
+    match icon {
+        Some(i) => content.set_icon_name(i),
+        // Without an icon AdwButtonContent still keeps room for one, and the label sat off-centre.
+        None => {
+            // The icon sits inside the content's own box.
+            let mut w = content.first_child();
+            while let Some(c) = w {
+                if c.is::<gtk::Image>() {
+                    c.set_visible(false);
+                    break;
+                }
+                w = c.first_child();
+            }
+        }
     }
     b.set_child(Some(&content));
     b.connect_clicked(on);
