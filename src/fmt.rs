@@ -47,8 +47,12 @@ pub fn day_time(unix_s: i64) -> String {
     if d.ymd() == today.ymd() { clock(unix_s) } else { format!("{} {}", crate::i18n::format_date(&d, "%a"), clock(unix_s)) }
 }
 
-pub fn date(ms: i64) -> String {
-    gtk::glib::DateTime::from_unix_local(ms / 1000).ok().map(|d| crate::i18n::format_date(&d, "%x")).unwrap_or_default()
+/// "16 Dec", with the year when it isn't this one ("16 Dec 2025"): short enough for a list row
+/// beside its buttons, where the full date was cut off.
+pub fn date_short(ms: i64) -> String {
+    let Ok(d) = gtk::glib::DateTime::from_unix_local(ms / 1000) else { return String::new() };
+    let this_year = gtk::glib::DateTime::now_local().map(|n| n.year()).unwrap_or(0);
+    crate::i18n::format_date(&d, if d.year() == this_year { "%e %b" } else { "%e %b %Y" }).trim().to_string()
 }
 
 pub fn date_time(ms: i64) -> String {

@@ -629,6 +629,21 @@ fn build_map_overlay(h: &Rc<Home>) {
     let spacer = gtk::Box::new(gtk::Orientation::Vertical, 0);
     spacer.set_size_request(-1, 72);
     bottom.append(&spacer);
+    // The buttons on the right sit half-way up the map, but never under what the bottom shows (a
+    // place's sheet, the "No maps yet" card) nor over the search pill: they move up to stay whole.
+    let (top_w, right_w, bottom_w) = (top.clone(), right.clone(), bottom.clone());
+    h.under.connect_get_child_position(move |ov, w| {
+        if w != right_w.upcast_ref::<gtk::Widget>() {
+            return None;
+        }
+        let (width, height) = (ov.width(), ov.height());
+        let rw = right_w.measure(gtk::Orientation::Horizontal, -1).1;
+        let rh = right_w.measure(gtk::Orientation::Vertical, rw).1;
+        let above = top_w.measure(gtk::Orientation::Vertical, width).1;
+        let below = bottom_w.measure(gtk::Orientation::Vertical, width).1;
+        let y = ((height - rh) / 2).min(height - below - 8 - rh).max(above + 8).max(0);
+        Some(gtk::gdk::Rectangle::new(width - rw, y, rw, rh))
+    });
     for w in [top.upcast::<gtk::Widget>(), right.upcast(), bottom.upcast()] {
         h.under.add_overlay(&w);
         h.map_layer.borrow_mut().push(w);
