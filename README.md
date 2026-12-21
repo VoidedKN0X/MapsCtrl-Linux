@@ -1,6 +1,6 @@
 # MapsCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/MapsCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/MapsCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/MapsCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/MapsCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/MapsCtrl-Linux?label=release)](https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [MapsCtrl](https://github.com/VoidedKN0X/MapsCtrl), the private,
 offline maps and navigation app, for Linux phones (postmarketOS/Alpine, Phosh). Written in Rust, with
@@ -14,30 +14,6 @@ transport route.
 ## Screenshots
 
 <p><img src="data/screenshots/1-map.png" width="200" alt="Offline maps with your saved track"> <img src="data/screenshots/2-search.png" width="200" alt="Offline search"> <img src="data/screenshots/3-saved.png" width="200" alt="Saved places and tracks"></p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add mapsctrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita libshumate sqlite-libs gnome-keyring geoclue espeak-ng
-tar xzf MapsCtrl-Linux-*-aarch64-alpine.tar.gz && cd MapsCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-`espeak-ng` gives spoken directions in English, Dutch, French and German. Without it MapsCtrl uses
-Speech Dispatcher (`spd-say`) when installed, or Flite (English only).
 
 ## Features
 
@@ -90,6 +66,49 @@ there; the settings are still kept in backups), Android's text-to-speech setting
 speech engine it uses instead), Android's location permission screen (GeoClue asks through Phosh;
 Settings can ask again). "Colour from wallpaper" uses the accent colour picked in
 the phone's settings, as Phosh has no wallpaper colours. Moving the 0.2.0 Android maps (`.mwm`) has no meaning here.
+
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add mapsctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita libshumate sqlite-libs gnome-keyring geoclue espeak-ng
+tar xzf MapsCtrl-Linux-*-aarch64-alpine.tar.gz && cd MapsCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+`espeak-ng` gives spoken directions in English, Dutch, French and German. Without it MapsCtrl uses
+Speech Dispatcher (`spd-say`) when installed, or Flite (English only).
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/MapsCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+MapsCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/MapsCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## Build
 
@@ -154,18 +173,7 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/MapsCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
-
-## Licence and credits
+## License and credits
 
 GPL-3.0-only, like MapsCtrl. Map data © OpenStreetMap contributors (ODbL), maps and search data from
 download.mapsforge.org, routing data from brouter.de, terrain data from Terrain Tiles (Mapzen/Tilezen,
