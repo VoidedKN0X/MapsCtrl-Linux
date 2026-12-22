@@ -83,13 +83,15 @@ Download `MapsCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
 [latest release](https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/latest), then on the phone:
 
 ```sh
-sudo apk add gtk4.0 libadwaita libshumate sqlite-libs gnome-keyring geoclue espeak-ng
+sudo apk add gtk4.0 libadwaita libshumate sqlite-libs gnome-keyring geoclue
 tar xzf MapsCtrl-Linux-*-aarch64-alpine.tar.gz && cd MapsCtrl-Linux-*-aarch64-alpine
 sh install.sh
 ```
 
-`espeak-ng` gives spoken directions in English, Dutch, French and German. Without it MapsCtrl uses
-Speech Dispatcher (`spd-say`) when installed, or Flite (English only).
+Spoken directions are optional and need a voice program: `sudo apk add espeak-ng` (18 MB; English, Dutch,
+French and German). Without it MapsCtrl uses Speech Dispatcher (`spd-say`) when installed, or Flite
+(English only); with none of them everything else works and *Settings > Voice and language* says how to
+add one.
 
 ## Built by GitHub
 

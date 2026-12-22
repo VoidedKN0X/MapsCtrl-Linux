@@ -124,7 +124,10 @@ fn render(win: &Window, c: &gtk::Box) {
     g.add(&widgets::switch_row(t("Spoken directions"), Some(t("Uses the phone's own text-to-speech; offline voices work without a connection")), Some("mapsctrl-record-voice-symbolic"), s.voice, |v| {
         prefs::update(|p| p.voice = v);
     }));
-    g.add(&widgets::button_row(t("Test the voice"), Some(t("Speaks a direction with your phone's text-to-speech")), None, crate::nav::test_voice));
+    let test = widgets::button_row(t("Test the voice"), Some(t("Speaks a direction with your phone's text-to-speech")), None, crate::nav::test_voice);
+    // Nothing to test without a voice program (espeak-ng is optional): the line below says how to add one.
+    test.set_sensitive(voice::engine().is_some());
+    g.add(&test);
     let engine = match voice::engine() {
         Some(voice::Engine::SpeechDispatcher) => t("Speech Dispatcher, in the phone's language when it has a voice for it").to_string(),
         Some(voice::Engine::Espeak) => t("eSpeak NG, in the phone's language").to_string(),
