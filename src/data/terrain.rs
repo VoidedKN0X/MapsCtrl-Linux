@@ -201,7 +201,7 @@ pub fn prepare(region: TerrainRegion) {
             Ok((c, _)) => !(200..300).contains(c) && *c != 403 && *c != 404,
             Err(_) => true,
         }) {
-            let msg = sizes.iter().find_map(|(_, r)| r.as_ref().err().map(http::describe)).unwrap_or_else(|| "Server error".into());
+            let msg = sizes.iter().find_map(|(_, r)| r.as_ref().err().map(http::describe)).unwrap_or_else(|| crate::i18n::t("Server error").into());
             set_job(Some(TerrainJob::Failed { map_path: path, message: msg }));
             return;
         }
