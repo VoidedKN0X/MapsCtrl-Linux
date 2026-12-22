@@ -307,6 +307,8 @@ fn build(h: &Rc<Home>) {
 
 fn open_target(h: &Rc<Home>, target: &str) {
     match target {
+        #[cfg(feature = "testhooks")]
+        "toast" => h.win.toast("A message that is long enough to wrap over two lines"),
         "you" => crate::ui::settings::open_you(&h.win),
         "settings" => crate::ui::settings::open_settings(&h.win),
         "licences" => crate::ui::settings::open_licences(&h.win),
@@ -470,12 +472,13 @@ fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
         inner.append(&label);
         let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
         b.update_property(&[gtk::accessible::Property::Label(title)]);
-        let (st, n) = (h.stack.clone(), *name);
+        let (st, pages, n) = (h.stack.clone(), h.pages.clone(), *name);
         b.connect_clicked(move |_| {
             if st.visible_child_name().as_deref() != Some(n) {
                 crate::ui::haptic("button-pressed");
-            } else if let Some(page) = st.visible_child() {
-                // The tab you are on: back to the top of its list.
+            } else if let Some(page) = pages.visible_child().filter(|_| n != "map") {
+                // The tab you are on: back to the top of its list. (The pages themselves are in
+                // `pages`; the bar's own stack only holds the names. The map has no top.)
                 to_top(&page);
             }
             st.set_visible_child_name(n);
