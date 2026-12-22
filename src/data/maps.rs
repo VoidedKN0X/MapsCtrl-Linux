@@ -15,6 +15,16 @@ use crate::data::{data_dir, directory, http};
 pub const MAPS_BASE: &str = "https://download.mapsforge.org/maps/v5/";
 pub const POIS_BASE: &str = "https://download.mapsforge.org/pois/v5/";
 
+/// The map server's address. Test builds can point it at a stand-in (MAPSCTRL_MAPS_BASE, with the
+/// points of interest under MAPSCTRL_POIS_BASE).
+fn maps_base() -> String {
+    crate::hook!("MAPSCTRL_MAPS_BASE").unwrap_or_else(|_| MAPS_BASE.to_string())
+}
+
+fn pois_base() -> String {
+    crate::hook!("MAPSCTRL_POIS_BASE").unwrap_or_else(|_| POIS_BASE.to_string())
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct InstalledMap {
@@ -141,7 +151,7 @@ fn folder_of(path: &str) -> String {
 
 /// The regions and folders in `folder` ("" for the top, "europe/"). Runs on Tokio.
 pub async fn browse(folder: String) -> anyhow::Result<Vec<CatalogItem>> {
-    let (mu, pu) = (format!("{MAPS_BASE}{folder}"), format!("{POIS_BASE}{folder}"));
+    let (mu, pu) = (format!("{}{folder}", maps_base()), format!("{}{folder}", pois_base()));
     let (maps, pois) = tokio::join!(http::get_text(&mu), http::get_text(&pu));
     let entries = directory::parse(&maps?);
     let poi_sizes: BTreeMap<String, Option<u64>> = pois.map(|p| directory::parse(&p)).unwrap_or_default().into_iter().filter(|e| e.name.ends_with(".poi")).map(|e| (e.name.trim_end_matches(".poi").to_string(), e.bytes)).collect();
@@ -200,13 +210,13 @@ pub fn download(item: CatalogItem, with_search: bool) {
             }
         };
         let dest = map_file(&path);
-        let r = http::download(&format!("{MAPS_BASE}{path}.map"), &dest, &cancel, &progress(false)).await;
+        let r = http::download(&format!("{}{path}.map", maps_base()), &dest, &cancel, &progress(false)).await;
         let result = match r {
             Ok(()) => {
                 let mut poi_bytes = 0;
                 if with_search {
                     let poi = poi_file(&path);
-                    match http::download(&format!("{POIS_BASE}{path}.poi"), &poi, &cancel, &progress(true)).await {
+                    match http::download(&format!("{}{path}.poi", pois_base()), &poi, &cancel, &progress(true)).await {
                         Ok(()) => poi_bytes = std::fs::metadata(&poi).map(|m| m.len()).unwrap_or(0),
                         Err(e) if http::is_cancelled(&e) => {
                             cleanup(&path);

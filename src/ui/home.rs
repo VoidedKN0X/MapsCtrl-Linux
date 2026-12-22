@@ -424,16 +424,35 @@ fn open_target(h: &Rc<Home>, target: &str) {
 /// Test drive: moves the (fake) position along the route being navigated, about 15 m/s.
 fn simulate() {
     let along = Rc::new(Cell::new(0.0f64));
+    // MAPSCTRL_SIMULATE=offroute: after 300 m the position leaves the route (120 m to the east) and
+    // drives on beside it, until the app has made a new route from there (which it then follows).
+    let stray = crate::hook!("MAPSCTRL_SIMULATE").is_ok_and(|v| v == "offroute");
+    let first = Rc::new(Cell::new(None::<(usize, f64)>));
+    let last = Rc::new(Cell::new(None::<LatLon>));
     glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
         let Some(n) = nav::nav() else { return glib::ControlFlow::Break };
         let r = &n.route;
+        let key = (r.points.len(), r.cumulative.last().copied().unwrap_or(0.0));
+        let original = *first.get().get_or_insert(key) == key;
+        if first.get().is_none() {
+            first.set(Some(key));
+        }
+        if stray && !original && along.get() > 300.0 && last.get().is_some() {
+            // The new route starts where the position was: begin again at its start.
+            along.set(0.0);
+            last.set(None);
+        }
         let d = along.get() + 15.0;
         along.set(d);
         let i = r.cumulative.iter().position(|&c| c > d).unwrap_or(r.points.len() - 1).max(1);
         let (a, b) = (r.points[i - 1], r.points[i]);
         let seg = (r.cumulative[i] - r.cumulative[i - 1]).max(0.01);
         let f = ((d - r.cumulative[i - 1]) / seg).clamp(0.0, 1.0);
-        let p = LatLon::new(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
+        let mut p = LatLon::new(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f);
+        if stray && original && d > 300.0 {
+            p = LatLon::new(p.lat, p.lon + 120.0 / (111_320.0 * p.lat.to_radians().cos()));
+            last.set(Some(p));
+        }
         crate::location::set_fake(crate::location::Fix { point: p, accuracy: 5.0, bearing: Some(geo::bearing(a, b) as f32), speed: Some(15.0), time: crate::fmt::now_ms() });
         glib::ControlFlow::Continue
     });
@@ -966,14 +985,19 @@ fn pan_test(m: &MapView) {
 /// Scrolls the tab's main list back to its top (a tap on the tab that is already open): the first
 /// scrolled list on screen under `page` that isn't at its top. Animated over a quarter of a second;
 /// at once when animations are off or the way is long. At the top already: nothing happens.
+///
+/// A tab with no scrolled list under it at all says so in the log: either it is one fixed page, or the
+/// handler was given a stack that doesn't hold the tabs' pages and does nothing (MapsCtrl 1.0.11).
 fn to_top(page: &gtk::Widget) {
     use adw::prelude::*;
+    let mut lists = 0;
     let mut queue = std::collections::VecDeque::from([page.clone()]);
     while let Some(w) = queue.pop_front() {
         if !w.is_mapped() {
             continue;
         }
         if let Some(sc) = w.downcast_ref::<gtk::ScrolledWindow>() {
+            lists += 1;
             let adj = sc.vadjustment();
             let from = adj.value();
             if from > adj.lower() {
@@ -993,5 +1017,8 @@ fn to_top(page: &gtk::Widget) {
             c = x.next_sibling();
             queue.push_back(x);
         }
+    }
+    if lists == 0 {
+        gtk::glib::g_warning!("tab-to-top", "no scrolled list under the open tab: nothing to scroll");
     }
 }

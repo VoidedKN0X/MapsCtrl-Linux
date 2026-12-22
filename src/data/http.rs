@@ -22,7 +22,8 @@ fn client() -> &'static reqwest::Client {
             .user_agent(user_agent())
             .connect_timeout(Duration::from_secs(20))
             .read_timeout(Duration::from_secs(30))
-            .https_only(true)
+            // Always https; only a test build pointed at a stand-in server on this device may use http.
+            .https_only(crate::hook!("MAPSCTRL_MAPS_BASE").is_err())
             .build()
             .expect("http client")
     })
