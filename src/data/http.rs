@@ -218,12 +218,12 @@ pub fn describe(e: &anyhow::Error) -> String {
     }
     if let Some(r) = e.downcast_ref::<reqwest::Error>() {
         if r.is_timeout() {
-            return "timeout".into();
+            return crate::i18n::t("The server didn't answer").into();
         }
         if r.is_connect() {
             return crate::i18n::t("no connection").into();
         }
     }
-    let s = e.to_string();
+    let s = crate::plain::cause(&format!("{e:#}"));
     s.chars().take(120).collect()
 }
