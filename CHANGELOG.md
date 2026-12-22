@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-22)
+
+Spoken directions are now optional: MapsCtrl no longer installs the 18 MB espeak-ng voice by itself. If you use voice guidance and it is missing, Settings > Voice and language tells you how to add it (sudo apk add espeak-ng); everything else works without it. Long messages wrap instead of being cut off, and tapping the open tab goes back to the top.
+
 ## v1.0.10 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. In French, Dutch and German the Import/Export and Add maps buttons show their whole text now.
