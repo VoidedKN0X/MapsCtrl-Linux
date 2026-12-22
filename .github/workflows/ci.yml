@@ -30,6 +30,14 @@ jobs:
     with:
       # libshumate.
       packages: libshumate-dev sqlite-dev
+      # The route planner and the map reader are crates of their own, outside the app's workspace, so
+      # "cargo test" of the app leaves them out. (Their tests against the Java programs and real maps
+      # need large downloads: those skip here, and run on a computer that has the files.)
+      prepare: |
+        . /root/.cargo/env
+        for c in brouter mapsforge; do
+          CARGO_TARGET_DIR=/tmp/crates cargo test --locked --manifest-path "crates/$c/Cargo.toml"
+        done
 
   release:
     needs: tests
