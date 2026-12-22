@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-22)
+
+Maintenance: the app now reaches the phone's keyring in one way only, which makes it a little smaller. Route planning, turn-by-turn navigation and re-routing were re-checked with this version.
+
 ## v1.0.12 (2026-12-22)
 
 Tapping the tab you are already on (Saved, Downloads, More) now really scrolls its page back to the top; it did nothing before.
