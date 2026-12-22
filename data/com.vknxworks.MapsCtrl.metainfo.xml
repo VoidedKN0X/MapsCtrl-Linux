@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-22">
+      <description>
+        <p>Tapping the tab you are already on (Saved, Downloads, More) now really scrolls its page back to the top; it did nothing before.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-22">
       <description>
         <p>Spoken directions are now optional: MapsCtrl no longer installs the 18 MB espeak-ng voice by itself. If you use voice guidance and it is missing, Settings &gt; Voice and language tells you how to add it (sudo apk add espeak-ng); everything else works without it. Long messages wrap instead of being cut off, and tapping the open tab goes back to the top.</p>

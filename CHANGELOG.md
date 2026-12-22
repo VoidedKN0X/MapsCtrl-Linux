@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-22)
+
+Tapping the tab you are already on (Saved, Downloads, More) now really scrolls its page back to the top; it did nothing before.
+
 ## v1.0.11 (2026-12-22)
 
 Spoken directions are now optional: MapsCtrl no longer installs the 18 MB espeak-ng voice by itself. If you use voice guidance and it is missing, Settings > Voice and language tells you how to add it (sudo apk add espeak-ng); everything else works without it. Long messages wrap instead of being cut off, and tapping the open tab goes back to the top.
