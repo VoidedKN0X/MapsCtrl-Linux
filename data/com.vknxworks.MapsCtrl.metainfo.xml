@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-22">
+      <description>
+        <p>Messages about downloads, routes and the network say what is wrong in plain words and in your language, without technical codes.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-22">
       <description>
         <p>Maintenance: the app now reaches the phone's keyring in one way only, which makes it a little smaller. Route planning, turn-by-turn navigation and re-routing were re-checked with this version.</p>
