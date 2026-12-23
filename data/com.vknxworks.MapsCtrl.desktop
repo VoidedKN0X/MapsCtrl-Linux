@@ -2,7 +2,13 @@
 Type=Application
 Name=MapsCtrl
 GenericName=Maps
+GenericName[nl]=Kaarten
+GenericName[fr]=Cartes
+GenericName[de]=Karten
 Comment=Private, offline maps and navigation
+Comment[nl]=Private, offline kaarten en navigatie
+Comment[fr]=Cartes et navigation privées et hors ligne
+Comment[de]=Private Offline-Karten und Navigation
 Exec=mapsctrl %U
 Icon=com.vknxworks.MapsCtrl
 Terminal=false

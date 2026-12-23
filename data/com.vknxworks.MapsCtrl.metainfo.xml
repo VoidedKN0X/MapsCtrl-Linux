@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>MapsCtrl</name>
   <summary>Private, offline maps and navigation</summary>
+  <summary xml:lang="nl">Private, offline kaarten en navigatie</summary>
+  <summary xml:lang="fr">Cartes et navigation privées et hors ligne</summary>
+  <summary xml:lang="de">Private Offline-Karten und Navigation</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>MapsCtrl is a private, offline maps and navigation app. It shows OpenStreetMap maps you download once, then works without a connection: search, routes by car, moped, bike and on foot worked out on the phone, and turn-by-turn navigation with spoken directions.</p>
+    <p xml:lang="nl">MapsCtrl is een private, offline app voor kaarten en navigatie. Het toont OpenStreetMap-kaarten die je één keer downloadt en werkt daarna zonder verbinding: zoeken, routes met de auto, bromfiets, fiets en te voet die de telefoon zelf berekent, en navigatie met gesproken aanwijzingen.</p>
+    <p xml:lang="fr">MapsCtrl est une app de cartes et de navigation privée et hors ligne. Elle affiche des cartes OpenStreetMap que vous téléchargez une fois, puis fonctionne sans connexion : recherche, itinéraires en voiture, cyclomoteur, vélo et à pied calculés sur le téléphone, et navigation pas à pas avec indications vocales.</p>
+    <p xml:lang="de">MapsCtrl ist eine private Offline-App für Karten und Navigation. Sie zeigt OpenStreetMap-Karten, die du einmal herunterlädst, und funktioniert dann ohne Verbindung: Suche, auf dem Telefon berechnete Routen mit Auto, Moped, Fahrrad und zu Fuß sowie Navigation mit gesprochenen Anweisungen.</p>
     <p>It only goes online when you start a download, or when you ask for a public transport route. It is the Linux version of MapsCtrl for Android.</p>
+    <p xml:lang="nl">Het gaat alleen online als je een download start of een route met het openbaar vervoer vraagt. Het is de Linux-versie van MapsCtrl voor Android.</p>
+    <p xml:lang="fr">Elle ne va en ligne que lorsque vous lancez un téléchargement ou demandez un itinéraire en transports en commun. C'est la version Linux de MapsCtrl pour Android.</p>
+    <p xml:lang="de">Sie geht nur online, wenn du einen Download startest oder eine Route mit öffentlichen Verkehrsmitteln abfragst. Es ist die Linux-Version von MapsCtrl für Android.</p>
     <ul>
       <li>Offline vector maps with hillshading</li>
+      <li xml:lang="nl">Offline vectorkaarten met reliëf</li>
+      <li xml:lang="fr">Cartes vectorielles hors ligne avec ombrage du relief</li>
+      <li xml:lang="de">Offline-Vektorkarten mit Schummerung</li>
       <li>Offline search, Home and Work</li>
+      <li xml:lang="nl">Offline zoeken, Thuis en Werk</li>
+      <li xml:lang="fr">Recherche hors ligne, Domicile et Travail</li>
+      <li xml:lang="de">Offline-Suche, Zuhause und Arbeit</li>
       <li>Routes by car, moped, bike and on foot, with stops on the way</li>
+      <li xml:lang="nl">Routes met de auto, bromfiets, fiets en te voet, met tussenstops</li>
+      <li xml:lang="fr">Itinéraires en voiture, cyclomoteur, vélo et à pied, avec étapes</li>
+      <li xml:lang="de">Routen mit Auto, Moped, Fahrrad und zu Fuß, mit Zwischenstopps</li>
       <li>Turn-by-turn navigation with spoken directions</li>
+      <li xml:lang="nl">Navigatie met gesproken aanwijzingen</li>
+      <li xml:lang="fr">Navigation pas à pas avec indications vocales</li>
+      <li xml:lang="de">Navigation mit gesprochenen Anweisungen</li>
       <li>Public transport routes</li>
+      <li xml:lang="nl">Routes met het openbaar vervoer</li>
+      <li xml:lang="fr">Itinéraires en transports en commun</li>
+      <li xml:lang="de">Routen mit öffentlichen Verkehrsmitteln</li>
       <li>Saved places and tracks, and GPX tracks to follow</li>
+      <li xml:lang="nl">Bewaarde plaatsen en tracks, en GPX-tracks om te volgen</li>
+      <li xml:lang="fr">Lieux et traces enregistrés, et traces GPX à suivre</li>
+      <li xml:lang="de">Gespeicherte Orte und Tracks sowie GPX-Tracks zum Nachfahren</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.MapsCtrl.desktop</launchable>
