@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-23)
+
+"Forgot PIN?" also deletes a saved-places file that MapsCtrl had set aside because it couldn't be read. Downloaded maps stay.
+
 ## v1.0.15 (2026-12-23)
 
 "Forgot PIN?" now asks twice, deletes your places, tracks and recent searches first and takes the lock off last. If the app is stopped halfway, the reset is finished at the next start, before anything is shown. With large text, the route's start and end, the ways to travel and the buttons under a place are no longer cut off in Dutch, French and German.
