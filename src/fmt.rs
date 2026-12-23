@@ -60,7 +60,9 @@ pub fn date_time(ms: i64) -> String {
 }
 
 pub fn bytes(n: u64) -> String {
-    gtk::glib::format_size(n).to_string()
+    // (GLib writes the decimal sign of the phone's language; MapsCtrl may be set to another one.)
+    let s = gtk::glib::format_size(n);
+    if crate::i18n::language() == "en" { s.replace(',', ".") } else { s.replace('.', ",") }
 }
 
 pub fn speed(mps: f32, units: Units) -> String {

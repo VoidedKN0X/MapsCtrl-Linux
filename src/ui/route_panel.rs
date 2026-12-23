@@ -16,7 +16,14 @@ use crate::search::{self, Place};
 use crate::ui::home::Home;
 use crate::ui::{hbox, lbl, square, vbox};
 
-fn end_row(label: &str, value: &str, icon: &str, divided: bool, muted: bool, on: Option<Box<dyn Fn()>>) -> gtk::Widget {
+/// "From", "Via", "To": whole in every language, and all as wide as the widest.
+fn end_name(text: &str) -> gtk::Label {
+    let l = crate::ui::widgets::label(text);
+    l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+    l
+}
+
+fn end_row(names: &gtk::SizeGroup, label: &str, value: &str, icon: &str, divided: bool, muted: bool, on: Option<Box<dyn Fn()>>) -> gtk::Widget {
     let r = hbox(10);
     r.add_css_class("end-row");
     if divided {
@@ -25,8 +32,8 @@ fn end_row(label: &str, value: &str, icon: &str, divided: bool, muted: bool, on:
     let i = gtk::Image::from_icon_name(icon);
     i.add_css_class("accent-text");
     r.append(&i);
-    let l = crate::ui::widgets::label(label);
-    l.set_width_chars(5);
+    let l = end_name(label);
+    names.add_widget(&l);
     r.append(&l);
     let v = lbl(value, if muted { &["muted"] } else { &[] }, 1);
     v.set_hexpand(true);
@@ -49,7 +56,8 @@ fn mode_chip(icon: &str, label: &str, on: bool, click: impl Fn() + 'static) -> g
     let c = vbox(2);
     c.set_valign(gtk::Align::Center);
     c.append(&gtk::Image::from_icon_name(icon));
-    let l = gtk::Label::builder().label(label).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    // (A name too wide for its chip at large text goes on in a second line: "Bus/train" in French.)
+    let l = gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).build();
     c.append(&l);
     b.set_child(Some(&c));
     b.connect_clicked(move |_| click());
@@ -78,7 +86,8 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
         RouteStart::At(p) => p.name.clone(),
     };
     let hh = h.clone();
-    ends.append(&end_row(t("From"), if h.pick_start.get() { t("Tap the map…") } else { &start_text }, "mapsctrl-my-location-symbolic", false, false, Some(Box::new(move || start_sheet(&hh, true)))));
+    let names = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
+    ends.append(&end_row(&names, t("From"), if h.pick_start.get() { t("Tap the map…") } else { &start_text }, "mapsctrl-my-location-symbolic", false, false, Some(Box::new(move || start_sheet(&hh, true)))));
     for (i, s) in plan.stops.iter().enumerate() {
         let r = hbox(6);
         r.add_css_class("end-row");
@@ -86,8 +95,8 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
         let ic = gtk::Image::from_icon_name("mapsctrl-dot-symbolic");
         ic.add_css_class("accent-text");
         r.append(&ic);
-        let l = crate::ui::widgets::label(t("Via"));
-        l.set_width_chars(5);
+        let l = end_name(t("Via"));
+        names.add_widget(&l);
         r.append(&l);
         let v = lbl(&s.name, &[], 1);
         v.set_hexpand(true);
@@ -104,9 +113,9 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
     }
     if !plan.transit && (plan.stops.len() < MAX_STOPS || h.pick_stop.get()) {
         let hh = h.clone();
-        ends.append(&end_row(t("Via"), if h.pick_stop.get() { t("Tap the map…") } else { t("Add a stop") }, "mapsctrl-add-location-symbolic", true, !h.pick_stop.get(), Some(Box::new(move || start_sheet(&hh, false)))));
+        ends.append(&end_row(&names, t("Via"), if h.pick_stop.get() { t("Tap the map…") } else { t("Add a stop") }, "mapsctrl-add-location-symbolic", true, !h.pick_stop.get(), Some(Box::new(move || start_sheet(&hh, false)))));
     }
-    ends.append(&end_row(t("To"), plan.destination.as_ref().map(|d| d.name.as_str()).unwrap_or(""), "mapsctrl-place-symbolic", true, false, None));
+    ends.append(&end_row(&names, t("To"), plan.destination.as_ref().map(|d| d.name.as_str()).unwrap_or(""), "mapsctrl-place-symbolic", true, false, None));
     row.append(&ends);
     if matches!(plan.start, RouteStart::At(_)) {
         let sw = square("mapsctrl-swap-vert-symbolic", t("Swap start and destination"), nav::swap);

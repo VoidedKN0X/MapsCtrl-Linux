@@ -68,5 +68,11 @@
  "↑ {h}": "↑ {h}",
  "↓ {h}": "↓ {h}",
  "Run in the background": "Fonctionner en arrière-plan",
- "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "La navigation, l'enregistrement de trace et les téléchargements de cartes continuent après la fermeture de MapsCtrl. Désactivé : ils s'arrêtent quand vous le fermez."
+ "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "La navigation, l'enregistrement de trace et les téléchargements de cartes continuent après la fermeture de MapsCtrl. Désactivé : ils s'arrêtent quand vous le fermez.",
+"Continue": "Continuer",
+"Delete and reset?": "Supprimer et réinitialiser ?",
+"This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
+"Delete and reset": "Supprimer et réinitialiser",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
+"Something went wrong": "Une erreur est survenue"
 }

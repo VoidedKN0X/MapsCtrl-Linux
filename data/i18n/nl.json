@@ -188,7 +188,7 @@
 "MapsCtrl {version} · VKNXWorks": "MapsCtrl {version} · VKNXWorks",
 "Mapsforge": "Mapsforge",
 "Miles": "Mijl",
-"Moped": "Bromfiets",
+"Moped": "Brommer",
 "Moped routes follow the Belgian rules for a class A moped (25 km/h): cycle paths where there are any, never motorways or motor roads, and no roads closed to mopeds. MapsCtrl can only go by the map data: check the route against the local rules and the road signs, they always come first.": "Bromfietsroutes volgen de Belgische regels voor een bromfiets klasse A (25 km/h): fietspaden waar die er zijn, nooit autosnelwegen of autowegen, en geen wegen die voor bromfietsen verboden zijn. MapsCtrl kan alleen op de kaartgegevens afgaan: controleer de route aan de plaatselijke regels en de verkeersborden, die gaan altijd voor.",
 "Mopeds never use motorways or motor roads, so there's nothing to switch for those, or for tolls.": "Bromfietsen rijden nooit op autosnelwegen of autowegen, dus daarvoor en voor tolwegen valt er niets te schakelen.",
 "More": "Meer",
@@ -513,5 +513,11 @@
 "No permission to read or write there": "Geen toestemming om daar te lezen of te schrijven",
 "There's no space left": "Er is geen ruimte meer vrij",
 "The port is already in use": "De poort is al in gebruik",
-"Server error": "Serverfout"
+"Server error": "Serverfout",
+"Continue": "Doorgaan",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"Something went wrong": "Er ging iets mis"
 }

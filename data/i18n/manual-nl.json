@@ -68,5 +68,11 @@
  "↑ {h}": "↑ {h}",
  "↓ {h}": "↓ {h}",
  "Run in the background": "Op de achtergrond draaien",
- "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "Navigatie, route opnemen en kaartdownloads gaan door nadat je MapsCtrl sluit. Uit: ze stoppen wanneer je het sluit."
+ "Navigation, track recording and map downloads go on after you close MapsCtrl. Off: they stop when you close it.": "Navigatie, route opnemen en kaartdownloads gaan door nadat je MapsCtrl sluit. Uit: ze stoppen wanneer je het sluit.",
+"Continue": "Doorgaan",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"Something went wrong": "Er ging iets mis"
 }

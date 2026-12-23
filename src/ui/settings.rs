@@ -379,7 +379,10 @@ pub fn open_licences(win: &Window) {
         let w = win.clone();
         let r = widgets::button_row(title, Some(sub), None, move || crate::ui::open_url(&w, url));
         if let Some(v) = value {
-            r.add_suffix(&lbl(v, &["mono", "muted"], 1));
+            // (Whole: "LGPL-2.1" cut off says nothing. The text beside it wraps.)
+            let l = lbl(v, &["mono", "muted"], 1);
+            l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+            r.add_suffix(&l);
         }
         g.add(&r);
     };

@@ -309,6 +309,8 @@ fn open_target(h: &Rc<Home>, target: &str) {
     match target {
         #[cfg(feature = "testhooks")]
         "toast" => h.win.toast("A message that is long enough to wrap over two lines"),
+        #[cfg(feature = "testhooks")]
+        "app-lock" => crate::ui::lock::pin_request(&h.win, crate::ui::lock::Request::Enable, || {}),
         "you" => crate::ui::settings::open_you(&h.win),
         "settings" => crate::ui::settings::open_settings(&h.win),
         "licences" => crate::ui::settings::open_licences(&h.win),

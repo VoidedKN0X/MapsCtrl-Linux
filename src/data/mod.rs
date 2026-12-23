@@ -6,6 +6,7 @@ pub mod keys;
 pub mod lock;
 pub mod maps;
 pub mod prefs;
+pub mod reset;
 pub mod segments;
 pub mod terrain;
 

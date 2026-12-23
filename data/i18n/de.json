@@ -513,5 +513,11 @@
 "No permission to read or write there": "Keine Berechtigung, dort zu lesen oder zu schreiben",
 "There's no space left": "Es ist kein Speicherplatz mehr frei",
 "The port is already in use": "Der Port wird bereits verwendet",
-"Server error": "Serverfehler"
+"Server error": "Serverfehler",
+"Continue": "Weiter",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Smartphone fragt vielleicht zuerst nach seinem Passwort.",
+"Delete and reset": "Zurücksetzen",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"Something went wrong": "Etwas ist schiefgelaufen"
 }

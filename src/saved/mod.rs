@@ -362,11 +362,6 @@ pub fn clear_recent() {
     change(|d| d.recent.clear());
 }
 
-/// "Forgot PIN?": every place, track and recent search is deleted.
-pub fn delete_all() {
-    change(|d| *d = SavedFile::default());
-}
-
 pub fn add_track(t: SavedTrack) {
     change(|d| d.tracks.push(t));
 }
