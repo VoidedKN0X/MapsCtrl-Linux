@@ -93,5 +93,34 @@ fn gone(file: &Path) -> bool {
 /// Saved places, tracks and recent searches; the settings are reset (the map opens where it was). Downloaded maps, search, routing and
 /// terrain data stay.
 fn erase() -> bool {
-    gone(&super::data_dir().join("saved.json")) & gone(&super::data_dir().join("saved.json.tmp"))
+    erase_in(&super::data_dir())
+}
+
+/// saved.json, its unfinished copy and every copy set aside because it couldn't be read ("saved.json.unreadable…").
+fn erase_in(dir: &Path) -> bool {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return !dir.exists();
+    };
+    rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("saved.json")).fold(true, |ok, e| gone(&e.path()) & ok)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copies_set_aside_go_too_and_maps_stay() {
+        let d = std::env::temp_dir().join(format!("mapsctrl-reset-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("maps")).unwrap();
+        for f in ["saved.json", "saved.json.tmp", "saved.json.unreadable", "saved.json.unreadable.17", "maps/a.map", "other.json"] {
+            std::fs::write(d.join(f), b"x").unwrap();
+        }
+        assert!(erase_in(&d));
+        let mut left: Vec<_> = std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["maps", "other.json"]);
+        assert!(d.join("maps/a.map").exists());
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(erase_in(&d));
+    }
 }
