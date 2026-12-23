@@ -60,6 +60,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.17" date="2026-12-23">
+      <description>
+        <p>While MapsCtrl is locked, its PIN page no longer wakes the phone twice a second.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.17</url>
+    </release>
     <release version="1.0.16" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" also deletes a saved-places file that MapsCtrl had set aside because it couldn't be read. Downloaded maps stay.</p>

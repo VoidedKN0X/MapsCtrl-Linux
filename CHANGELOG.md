@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-23)
+
+While MapsCtrl is locked, its PIN page no longer wakes the phone twice a second.
+
 ## v1.0.16 (2026-12-23)
 
 "Forgot PIN?" also deletes a saved-places file that MapsCtrl had set aside because it couldn't be read. Downloaded maps stay.
