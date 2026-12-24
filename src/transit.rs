@@ -19,7 +19,7 @@ const MAX_INTERMEDIATE: usize = 500;
 const MAX_BYTES: usize = 3 * 1024 * 1024;
 
 pub fn user_agent() -> String {
-    format!("MapsCtrl/{} (+https://github.com/VoidedKN0X/MapsCtrl)", env!("CARGO_PKG_VERSION"))
+    format!("MapsCtrl/{} (+https://github.com/VoidedKN0X/MapsCtrl-Linux)", env!("CARGO_PKG_VERSION"))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

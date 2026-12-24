@@ -17,8 +17,8 @@ use crate::ui::window::Window;
 use crate::ui::{hbox, lbl, vbox};
 
 const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
-const REPO_URL: &str = "https://github.com/VoidedKN0X/MapsCtrl";
-const ISSUES_URL: &str = "https://github.com/VoidedKN0X/MapsCtrl/issues";
+const REPO_URL: &str = "https://github.com/VoidedKN0X/MapsCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/MapsCtrl-Linux/issues";
 const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 
 fn device_name() -> String {
@@ -57,7 +57,7 @@ pub fn open_you(win: &Window) {
     let g = Group::new(Some(t("About")));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Credits and licences"), Some(t("Map data, libraries and fonts")), Some("mapsctrl-map-symbolic"), move || open_licences(&w)));
-    for (title, sub, icon, url) in [(t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), "mapsctrl-bug-symbolic", ISSUES_URL), (t("Source code"), "github.com/VoidedKN0X/MapsCtrl", "mapsctrl-code-symbolic", REPO_URL)] {
+    for (title, sub, icon, url) in [(t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), "mapsctrl-bug-symbolic", ISSUES_URL), (t("Source code"), "github.com/VoidedKN0X/MapsCtrl-Linux", "mapsctrl-code-symbolic", REPO_URL)] {
         let w = win.clone();
         g.add(&widgets::nav_row(title, Some(sub), Some(icon), move || crate::ui::open_url(&w, url)));
     }

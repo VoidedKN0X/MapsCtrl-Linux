@@ -185,6 +185,17 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     r
 }
 
+/// A row for something that went wrong: the icon tile in the error colour.
+pub fn row_failed(title: &str, why: &str) -> adw::ActionRow {
+    let r = row(title, Some(why), None);
+    let i = gtk::Image::from_icon_name("mapsctrl-error-symbolic");
+    i.add_css_class("row-tile");
+    i.add_css_class("error-text");
+    i.set_valign(gtk::Align::Center);
+    r.add_prefix(&i);
+    r
+}
+
 /// A tappable row with a chevron.
 pub fn nav_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, on: impl Fn() + 'static) -> adw::ActionRow {
     let r = row(title, subtitle, icon);

@@ -71,9 +71,10 @@ pub fn show(h: &Rc<Home>) {
         let b = gtk::Button::builder().label(cat.label()).css_classes(["search-chip"]).build();
         let s2 = s.clone();
         b.connect_clicked(move |_| {
+            // First: emptying the field starts a search of its own, which would throw this one's answer away.
+            s2.entry.set_text("");
             let g = s2.generation.get() + 1;
             s2.generation.set(g);
-            s2.entry.set_text("");
             s2.busy.set(true);
             render(&s2);
             let n = near(&s2.h);

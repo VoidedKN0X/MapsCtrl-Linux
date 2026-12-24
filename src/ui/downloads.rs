@@ -93,10 +93,7 @@ fn download_row(name: &str, path: &str, st: &DownloadState) -> gtk::Widget {
             c.upcast()
         }
         DownloadState::Failed(msg) => {
-            let r = widgets::row(name, Some(&f("Download failed: {reason}", &[("reason", msg)])), None);
-            let i = gtk::Image::from_icon_name("mapsctrl-error-symbolic");
-            i.add_css_class("error-text");
-            r.add_prefix(&i);
+            let r = widgets::row_failed(name, &f("Download failed: {reason}", &[("reason", msg)]));
             let p2 = path.to_string();
             r.add_suffix(&small("mapsctrl-close-symbolic", t("Close"), move || maps::dismiss_error(&p2)));
             r.upcast()
@@ -212,8 +209,9 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     c.append(&g.root);
     terrain_group(win, c, &regions.borrow());
     let src = lbl(t("Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. MapsCtrl only connects when you start a download."), &["caption", "muted"], 8);
-    src.set_margin_start(20);
-    src.set_margin_end(20);
+    // In line with the notes under the groups.
+    src.set_margin_start(36);
+    src.set_margin_end(36);
     src.set_margin_top(12);
     c.append(&src);
 }
@@ -238,12 +236,7 @@ fn terrain_group(win: &Window, c: &gtk::Box, regions: &[terrain::TerrainRegion])
             _ => tiles_text(r.tiles.len()),
         };
         let failed = matches!(mine, Some(terrain::TerrainJob::Failed { .. }));
-        let row = widgets::row(&r.map_name, Some(&sub), None);
-        let i = gtk::Image::from_icon_name(if failed { "mapsctrl-error-symbolic" } else { "mapsctrl-terrain-symbolic" });
-        if failed {
-            i.add_css_class("error-text");
-        }
-        row.add_prefix(&i);
+        let row = if failed { widgets::row_failed(&r.map_name, &sub) } else { widgets::row(&r.map_name, Some(&sub), Some("mapsctrl-terrain-symbolic")) };
         match mine {
             Some(terrain::TerrainJob::Running { .. }) | Some(terrain::TerrainJob::Sizing(_)) => row.add_suffix(&small("mapsctrl-close-symbolic", t("Cancel"), terrain::cancel)),
             Some(terrain::TerrainJob::Failed { .. }) => row.add_suffix(&small("mapsctrl-close-symbolic", t("Close"), terrain::dismiss)),
