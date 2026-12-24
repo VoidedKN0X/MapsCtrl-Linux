@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-24)
+
+Panels that slide up from the bottom now grow with what is in them: search results in Choose start and Add a stop no longer stay hidden below the edge.
+
 ## v1.0.17 (2026-12-23)
 
 While MapsCtrl is locked, its PIN page no longer wakes the phone twice a second.

@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-24">
+      <description>
+        <p>Panels that slide up from the bottom now grow with what is in them: search results in Choose start and Add a stop no longer stay hidden below the edge.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-23">
       <description>
         <p>While MapsCtrl is locked, its PIN page no longer wakes the phone twice a second.</p>
