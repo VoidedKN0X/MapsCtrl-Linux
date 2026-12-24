@@ -12,6 +12,7 @@ pub mod route_panel;
 pub mod saved_tab;
 pub mod search_ui;
 pub mod settings;
+pub mod sheet;
 pub mod transit_ui;
 pub mod widgets;
 pub mod window;
@@ -82,7 +83,9 @@ pub fn sheet(win: &window::Window, title: &str, body: &impl IsA<gtk::Widget>) ->
     tv.add_top_bar(&h);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(body).build();
     tv.set_content(Some(&sc));
-    let d = adw::Dialog::builder().child(&tv).content_width(420).follows_content_size(false).build();
+    let d = adw::Dialog::builder().child(&tv).build();
+    // Search results come later: the sheet grows with them.
+    sheet::follow(&d, 420);
     d.present(Some(win.widget()));
     d
 }
