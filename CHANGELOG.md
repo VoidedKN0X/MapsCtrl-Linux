@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-24)
+
+With "Lock again: As soon as you leave", opening the menu of a text field no longer locks the app; leaving still does. The quick search buttons (Food, Fuel and so on) work again after you typed something: before, the list kept loading. When the phone's keyring doesn't answer, the lock no longer calls that a wrong PIN. The links to the source code and for reporting a bug lead to MapsCtrl for Linux.
+
 ## v1.0.18 (2026-12-24)
 
 Panels that slide up from the bottom now grow with what is in them: search results in Choose start and Add a stop no longer stay hidden below the edge.
