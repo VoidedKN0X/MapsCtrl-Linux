@@ -13,6 +13,7 @@ pub use crate::data::away::expect_return;
 use crate::data::{away, lock, prefs};
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::cover::own;
 use crate::ui::window::Window;
 
 thread_local! {
@@ -58,7 +59,7 @@ fn unlocked(win: &Window) {
     away::here();
     crate::data::reset::cancel();
     SHOWN.with(|s| s.set(false));
-    win.nav().pop_to_tag("home");
+    crate::ui::cover::hide(win.widget());
 }
 
 // ---------------------------------------------------------------- the PIN pad
@@ -344,8 +345,7 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    let page = adw::NavigationPage::builder().title(t("Locked")).can_pop(false).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
-    win.nav().push(&page);
+    crate::ui::cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
     p.root.grab_focus();
     // Offered straight away on every lock, once the window is on screen.
     if bio {
@@ -356,7 +356,7 @@ pub fn lock_screen(win: &Window) {
 
 fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     let (win2, p) = (win.clone(), p.clone());
-    crate::ui::widgets::confirm(
+    own(|| crate::ui::widgets::confirm(
         win,
         t("Forgot your PIN?"),
         Some(t("The PIN can't be recovered. MapsCtrl will delete your saved places (Home and Work included), tracks and recent searches, reset its settings (the ETA sharing server and topic too) and turn the app lock off. Downloaded maps and routing data stay. Export your places and tracks to GPX first if you can. If your phone has a screen lock, you'll confirm with it first.")),
@@ -364,7 +364,7 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
         true,
         move || {
             let p = p.clone();
-            crate::ui::widgets::confirm(&win2, t("Delete and reset?"), Some(t("This can't be undone. Your phone may ask for its password first.")), t("Delete and reset"), true, move || {
+            own(|| crate::ui::widgets::confirm(&win2, t("Delete and reset?"), Some(t("This can't be undone. Your phone may ask for its password first.")), t("Delete and reset"), true, move || {
                 let p = p.clone();
                 rt::spawn_local(async move {
                     // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
@@ -376,9 +376,9 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     crate::data::reset::start();
                     p.set_message(t("Something went wrong"), true);
                 });
-            });
+            }));
         },
-    );
+    ));
 }
 
 // ---------------------------------------------------------------- PIN screens

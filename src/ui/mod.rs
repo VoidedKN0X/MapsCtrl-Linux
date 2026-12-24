@@ -4,6 +4,8 @@ pub mod chart;
 pub mod downloads;
 pub mod egg;
 pub mod home;
+#[allow(dead_code)] // shared file, not every app uses all of it
+pub mod cover;
 pub mod lock;
 pub mod more;
 pub mod nav_ui;

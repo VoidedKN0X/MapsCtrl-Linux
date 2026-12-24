@@ -36,8 +36,8 @@ impl Window {
             .default_height(800)
             .width_request(360)
             .height_request(294)
-            .content(&overlay)
             .build();
+        crate::ui::cover::install(&win, &overlay);
         // While navigating, recording or downloading, closing the window keeps that going in the background.
         win.connect_close_request(|w| {
             if crate::ui::background::keeps_running() {
@@ -71,9 +71,6 @@ impl Window {
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
         &self.0.win
-    }
-    pub fn nav(&self) -> &adw::NavigationView {
-        &self.0.nav
     }
     /// The layer over everything (the easter egg plays there).
     pub fn overlay(&self) -> &gtk::Overlay {
