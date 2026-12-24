@@ -519,5 +519,8 @@
 "This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
 "Delete and reset": "Supprimer et réinitialiser",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
-"Something went wrong": "Une erreur est survenue"
+"Something went wrong": "Une erreur est survenue",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le code PIN n'a donc pas pu être vérifié. Réessayez.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Ce que ce téléphone gardait pour vérifier votre code a disparu : aucun code ne peut plus être vérifié. Votre code n'est pas faux. « Code PIN oublié ? » permet de recommencer."
 }

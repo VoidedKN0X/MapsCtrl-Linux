@@ -299,7 +299,7 @@ pub fn lock_screen(win: &Window) {
                     unlocked(&win);
                 } else {
                     let left = lock::lockout_remaining();
-                    p.set_message(&if left > 0 { lockout_text(left) } else { t("Wrong PIN").into() }, true);
+                    p.set_message(&if left > 0 { lockout_text(left) } else { refused(r).into() }, true);
                     p.shake();
                 }
             });
@@ -467,14 +467,20 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         busy.set(false);
                         if r != lock::PinResult::Ok {
                             let left = lock::lockout_remaining();
-                            wrong(&if left > 0 { lockout_text(left) } else { t("Wrong PIN").into() });
+                            wrong(&if left > 0 { lockout_text(left) } else { refused(r).into() });
                             return;
                         }
                         p.pin.borrow_mut().clear();
                         p.show_dots(0);
                         p.confirm.set_visible(false);
                         if req == Request::Disable {
-                            lock::disable();
+                            busy.set(true);
+                            let off = rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await;
+                            busy.set(false);
+                            if !off {
+                                wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                                return;
+                            }
                             win.pop();
                             done();
                         } else {
@@ -602,4 +608,13 @@ pub async fn verify_fingerprint() -> bool {
     let _ = fprint_call(&conn, &path, iface, "VerifyStop", None).await;
     let _ = fprint_call(&conn, &path, iface, "Release", None).await;
     ok
+}
+
+/// Why the PIN didn't open the lock.
+fn refused(r: lock::PinResult) -> &'static str {
+    match r {
+        lock::PinResult::NoKeyring => t("This phone's keyring didn't answer, so the PIN couldn't be checked. Try again."),
+        lock::PinResult::KeyGone => t("What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over."),
+        _ => t("Wrong PIN"),
+    }
 }

@@ -130,7 +130,7 @@ fn plain_of(b: &[u8]) -> Option<Vec<u8>> {
     if !is_sealed(b) {
         return Some(b.to_vec());
     }
-    let key = keys::get(keys::DATA, false)?;
+    let key = keys::get(keys::DATA, false).ok().flatten()?;
     keys::open(&key, &b[MAGIC.len()..])
 }
 
@@ -172,7 +172,7 @@ fn load() -> Option<SavedFile> {
         return Some(SavedFile::default());
     };
     if !sealed {
-        if let Some(key) = keys::get(keys::DATA, true) {
+        if let Some(key) = keys::get(keys::DATA, true).ok().flatten() {
             let mut out = MAGIC.to_vec();
             out.extend(keys::seal(&key, &plain));
             let _ = write_atomic(&out);
@@ -223,7 +223,7 @@ fn write() {
         return;
     }
     let plain = serde_json::to_vec(&data).unwrap_or_default();
-    let bytes = match keys::get(keys::DATA, true) {
+    let bytes = match keys::get(keys::DATA, true).ok().flatten() {
         Some(key) => {
             let mut out = MAGIC.to_vec();
             out.extend(keys::seal(&key, &plain));

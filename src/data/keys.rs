@@ -5,9 +5,10 @@
 //! (DataKeyStore.kt), and the app lock's pepper and fingerprint keys (LockVault.kt).
 //! Each is 32 random bytes, made the first time and never replaced.
 
-use super::guard::Secret;
+use super::guard::{self, Secret};
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use aes_gcm::aead::{Aead, KeyInit};
 use base64::Engine;
@@ -25,55 +26,58 @@ fn label(kind: &str) -> String {
 
 /// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock
 /// prompt nobody answers), so nothing waits on it for ever.
-/// The keyring item of this app with that kind, through the series' one keyring function. None: the
-/// keyring didn't answer within 15 seconds (a prompt nobody sees, a stuck service) or refused.
-async fn keyring(kind: &str, what: Secret) -> Option<Option<Vec<u8>>> {
-    tokio::time::timeout(std::time::Duration::from_secs(15), super::guard::keyring(crate::app_id(), kind, what)).await.ok()?.ok()
+/// Somebody is waiting for the answer in front of the screen: a keyring that says nothing (a prompt
+/// nobody sees, a stuck service) is given up on after this.
+const WAIT: Duration = Duration::from_secs(15);
+
+/// One keyring request (guard.rs's one function), from any thread (the GTK main thread or a Tokio
+/// worker): on a thread and runtime of its own, as the shared one may have every worker waiting on
+/// the keyring. Err: it didn't answer or refused, or not in time; then nothing is known about the item.
+fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
+            rt.block_on(async { tokio::time::timeout(WAIT, guard::keyring(crate::app_id(), kind, what)).await.map_err(|_| ())? })
+        })
+        .join()
+        .unwrap_or(Err(()))
+    })
 }
 
-/// Runs `fut` to completion from any thread (the GTK main thread or a Tokio worker).
-fn block<T: Send + 'static>(fut: impl std::future::Future<Output = T> + Send + 'static) -> T {
-    if tokio::runtime::Handle::try_current().is_ok() {
-        // A runtime of its own: the shared one may have every worker waiting on the keyring.
-        std::thread::spawn(move || tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime").block_on(fut)).join().expect("keyring thread")
-    } else {
-        crate::rt::rt().block_on(fut)
-    }
-}
+static GETTING: Mutex<()> = Mutex::new(());
 
-static GETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-/// The key `kind`, made (and stored) the first time when `create`. None when the keyring can't be used.
-pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
-    // One lookup at a time: two stores loading at once must not each make (and store) a key.
+/// The key `kind`, made (and stored) the first time when `create`. Ok(None): the keyring answered
+/// and has none (or one that isn't a key). Err: it didn't answer; never taken for "none yet", as a
+/// new key would take the place of the one in use.
+pub fn get(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
+    // One lookup at a time: two callers at once must not each make (and store) a key.
     let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
-        return Some(k);
+        return Ok(Some(k));
     }
-    let key = block(async move {
-        // A keyring that didn't answer is never taken for "no key yet": making a new key then would
-        // replace the one everything on disk is sealed with.
-        if let Some(s) = keyring(kind, Secret::Get).await? {
-            let b = base64::engine::general_purpose::STANDARD.decode(&s).ok()?;
-            if b.len() == 32 {
-                let mut k = [0u8; 32];
-                k.copy_from_slice(&b);
-                return Some(k);
-            }
-        }
-        if !create {
-            return None;
-        }
-        let mut k = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut k);
-        let v = base64::engine::general_purpose::STANDARD.encode(k);
-        keyring(kind, Secret::Put { label: label(kind), value: v.into_bytes() }).await?;
-        Some(k)
-    })?;
-    if let Ok(mut c) = CACHE.lock() {
-        c.get_or_insert_with(HashMap::new).insert(kind, key);
+    let key = get_or_make(create, |what| ask(kind, what), &label(kind))?;
+    if let (Some(k), Ok(mut c)) = (key, CACHE.lock()) {
+        c.get_or_insert_with(HashMap::new).insert(kind, k);
     }
-    Some(key)
+    Ok(key)
+}
+
+fn get_or_make(create: bool, ask: impl Fn(Secret) -> Result<Option<Vec<u8>>, ()>, label: &str) -> Result<Option<[u8; 32]>, ()> {
+    let read = |b: Vec<u8>| std::str::from_utf8(&b).ok().and_then(unb64).and_then(|b| <[u8; 32]>::try_from(b.as_slice()).ok());
+    if let Some(b) = ask(Secret::Get)? {
+        return Ok(read(b));
+    }
+    if !create {
+        return Ok(None);
+    }
+    let mut k = [0u8; 32];
+    rand::thread_rng().fill_bytes(&mut k);
+    ask(Secret::PutNew { label: label.to_string(), value: b64(&k).into_bytes() })?;
+    // Only used once it's safely in the keyring.
+    match ask(Secret::Get)?.and_then(read) {
+        Some(back) if back == k => Ok(Some(k)),
+        _ => Err(()),
+    }
 }
 
 /// Deletes the key `kind` (turning the app lock off, fingerprint unlock off).
@@ -83,9 +87,7 @@ pub fn delete(kind: &'static str) {
             m.remove(kind);
         }
     }
-    block(async move {
-        keyring(kind, Secret::Delete).await;
-    });
+    let _ = ask(kind, Secret::Delete);
 }
 
 /// AES-256-GCM with a random 12-byte nonce in front.
@@ -114,4 +116,52 @@ pub fn unb64(s: &str) -> Option<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(s).ok()
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
 
+    /// A keyring with one place: `up` says whether it answers.
+    struct Fake {
+        item: RefCell<Option<Vec<u8>>>,
+        up: RefCell<Vec<bool>>,
+    }
+
+    impl Fake {
+        fn ask(&self, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+            let mut up = self.up.borrow_mut();
+            if !(if up.len() > 1 { up.remove(0) } else { up[0] }) {
+                return Err(());
+            }
+            let mut item = self.item.borrow_mut();
+            match what {
+                Secret::Get => return Ok(item.clone()),
+                Secret::Put { value, .. } => *item = Some(value),
+                Secret::PutNew { value, .. } => *item = Some(item.take().unwrap_or(value)),
+                Secret::Delete => *item = None,
+            }
+            Ok(None)
+        }
+    }
+
+    #[test]
+    fn a_failed_read_never_makes_a_key() {
+        let old = b64(&[9; 32]).into_bytes();
+        // Silent for the read, back for whatever would come next: nothing comes next.
+        let k = Fake { item: RefCell::new(Some(old.clone())), up: RefCell::new(vec![false, true]) };
+        assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Err(()));
+        assert_eq!(*k.item.borrow(), Some(old.clone()));
+        assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Ok(Some([9; 32])));
+        // Something that isn't a key isn't replaced either.
+        let k = Fake { item: RefCell::new(Some(b"odd".to_vec())), up: RefCell::new(vec![true]) };
+        assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Ok(None));
+        assert_eq!(*k.item.borrow(), Some(b"odd".to_vec()));
+        // None there: one is made, once, and only used when it reads back.
+        let k = Fake { item: RefCell::new(None), up: RefCell::new(vec![true]) };
+        assert_eq!(get_or_make(false, |w| k.ask(w), "x"), Ok(None));
+        let made = get_or_make(true, |w| k.ask(w), "x").unwrap().unwrap();
+        assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Ok(Some(made)));
+        let k = Fake { item: RefCell::new(None), up: RefCell::new(vec![true, true, false]) };
+        assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Err(()));
+    }
+}

@@ -79,7 +79,10 @@ pub fn finish() {
     let p = prefs::load();
     prefs::save(&prefs::Prefs { last_lat: p.last_lat, last_lon: p.last_lon, last_zoom: p.last_zoom, ..Default::default() });
     test_kill("erased");
-    lock::disable();
+    if !lock::disable() {
+        FAILED.store(true, Ordering::SeqCst);
+        return;
+    }
     test_kill("unlocked");
     let _ = std::fs::remove_file(dir().join(MARKER));
     sync_dir(&dir());
