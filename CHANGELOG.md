@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-25)
+
+A damaged file on this phone (settings, saved places and tracks, or the list of maps) no longer makes MapsCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. When a place can't be saved, for example because the phone's storage is full, MapsCtrl now says so instead of "Saved". During navigation the notification is only sent again when its text changes. **Security:** when the app lock's own file is damaged or gone, MapsCtrl stays locked with your PIN, or waits for the phone's keyring.
+
 ## v1.0.21 (2026-12-25)
 
 The map kept asking for your position while it was covered by another app or by the lock. It now only does so while the map is in front of you. Navigation and recording a track go on as before. Nothing was saved or shown. Tried with a made-up position.
