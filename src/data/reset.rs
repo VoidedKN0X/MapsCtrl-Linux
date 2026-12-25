@@ -84,6 +84,8 @@ pub fn finish() {
         return;
     }
     test_kill("unlocked");
+    crate::intact::forget(&prefs::dir());
+    crate::intact::forget(&super::data_dir());
     let _ = std::fs::remove_file(dir().join(MARKER));
     sync_dir(&dir());
 }

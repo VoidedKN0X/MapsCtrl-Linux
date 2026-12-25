@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::bus::{emit, Topic};
 use crate::data::keys;
 use crate::geo::{self, LatLon};
+use crate::intact;
 use crate::search::Place;
 
 pub const ROLE_HOME: &str = "home";
@@ -120,7 +121,6 @@ fn file() -> PathBuf {
 fn tmp() -> PathBuf {
     crate::data::data_dir().join("saved.json.tmp")
 }
-const ASIDE: &str = "saved.json.unreadable";
 
 fn is_sealed(b: &[u8]) -> bool {
     b.starts_with(MAGIC)
@@ -138,18 +138,23 @@ fn decode(b: &[u8]) -> Option<SavedFile> {
     serde_json::from_slice(b).ok()
 }
 
-fn write_atomic(bytes: &[u8]) -> std::io::Result<()> {
-    let _ = std::fs::create_dir_all(crate::data::data_dir());
-    std::fs::write(tmp(), bytes)?;
-    std::fs::rename(tmp(), file())
+/// A copy is kept (intact.rs) before the file goes.
+fn set_aside(f: &Path) {
+    if intact::damaged(f) == intact::State::Damaged {
+        let _ = std::fs::remove_file(f);
+    }
 }
 
-fn set_aside(f: &Path) {
-    let mut aside = f.with_file_name(ASIDE);
-    if aside.exists() {
-        aside = f.with_file_name(format!("{ASIDE}.{}", crate::fmt::now_ms()));
+/// The bytes that go in the file: encrypted when the keyring gives the key.
+fn sealed_or_plain(plain: Vec<u8>) -> Vec<u8> {
+    match keys::get(keys::DATA, true).ok().flatten() {
+        Some(key) => {
+            let mut out = MAGIC.to_vec();
+            out.extend(keys::seal(&key, &plain));
+            out
+        }
+        None => plain,
     }
-    let _ = std::fs::rename(f, aside);
 }
 
 /// Reads the file. None: it's encrypted and can't be opened (left untouched).
@@ -161,22 +166,21 @@ fn load() -> Option<SavedFile> {
             }
         }
     }
-    if !file().exists() {
-        return Some(SavedFile::default());
-    }
-    let bytes = std::fs::read(file()).ok()?;
+    // (There, but it can't be read: never taken for "nothing saved".)
+    let Some(bytes) = intact::bytes(&file()).ok()? else { return Some(SavedFile::default()) };
     let sealed = is_sealed(&bytes);
     let plain = plain_of(&bytes)?;
-    let Some(data) = decode(&plain) else {
-        set_aside(&file());
-        return Some(SavedFile::default());
-    };
-    if !sealed {
-        if let Some(key) = keys::get(keys::DATA, true).ok().flatten() {
-            let mut out = MAGIC.to_vec();
-            out.extend(keys::seal(&key, &plain));
-            let _ = write_atomic(&out);
+    // What can't be read costs only itself, and a copy of the whole file is kept.
+    let (data, state) = intact::parse::<SavedFile>(&file(), &plain);
+    match state {
+        intact::State::Untouchable => return None,
+        intact::State::Damaged => {
+            let _ = intact::write(&file(), &sealed_or_plain(serde_json::to_vec(&data).unwrap_or_default()));
         }
+        _ if !sealed => {
+            let _ = intact::write(&file(), &sealed_or_plain(plain));
+        }
+        _ => {}
     }
     Some(data)
 }
@@ -215,23 +219,23 @@ pub fn start_empty() {
     emit(Topic::Saved);
 }
 
-fn write() {
+/// Something changed here couldn't be written (a full phone).
+static NOT_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// True once after that, for the window that tells you.
+pub fn take_not_saved() -> bool {
+    NOT_SAVED.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+fn write() -> bool {
     static WRITING: Mutex<()> = Mutex::new(());
     let _g = WRITING.lock().unwrap();
     let (unreadable, data) = with(|s| (s.unreadable, s.data.clone()));
     if unreadable {
-        return;
+        return true;
     }
     let plain = serde_json::to_vec(&data).unwrap_or_default();
-    let bytes = match keys::get(keys::DATA, true).ok().flatten() {
-        Some(key) => {
-            let mut out = MAGIC.to_vec();
-            out.extend(keys::seal(&key, &plain));
-            out
-        }
-        None => plain,
-    };
-    let _ = write_atomic(&bytes);
+    intact::write(&file(), &sealed_or_plain(plain)).is_ok()
 }
 
 /// One change, written straight away (off the main thread).
@@ -246,7 +250,12 @@ fn change(f: impl FnOnce(&mut SavedFile)) {
     });
     if ok {
         emit(Topic::Saved);
-        crate::rt::rt().spawn_blocking(write);
+        crate::rt::rt().spawn_blocking(|| {
+            if !write() {
+                NOT_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
+                emit(Topic::Saved);
+            }
+        });
     }
 }
 

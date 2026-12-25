@@ -79,7 +79,7 @@ fn maps_dir() -> PathBuf {
 fn poi_dir() -> PathBuf {
     data_dir().join("poi")
 }
-fn index_file() -> PathBuf {
+pub fn index_file() -> PathBuf {
     maps_dir().join("installed.json")
 }
 fn file_key(path: &str) -> String {
@@ -96,7 +96,7 @@ pub fn poi_file(path: &str) -> PathBuf {
 pub fn init() {
     let _ = std::fs::create_dir_all(maps_dir());
     let _ = std::fs::create_dir_all(poi_dir());
-    let list: Vec<InstalledMap> = std::fs::read(index_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let list: Vec<InstalledMap> = crate::intact::load(&index_file());
     let list: Vec<InstalledMap> = list.into_iter().filter(|m| map_file(&m.path).exists()).collect();
     with(|s| s.installed = list);
     for d in [maps_dir(), poi_dir()] {
@@ -134,10 +134,7 @@ fn save(transform: impl FnOnce(&mut Vec<InstalledMap>)) {
         s.installed.clone()
     });
     if let Ok(j) = serde_json::to_vec(&list) {
-        let tmp = index_file().with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
-            let _ = std::fs::rename(&tmp, index_file());
-        }
+        let _ = crate::intact::write(&index_file(), &j);
     }
     emit(Topic::Maps);
 }

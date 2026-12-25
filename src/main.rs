@@ -31,6 +31,9 @@ mod data;
 mod fmt;
 mod geo;
 mod i18n;
+// (Shared: each app uses the part it needs.)
+#[allow(dead_code)]
+mod intact;
 mod location;
 mod map;
 mod nav;
@@ -64,17 +67,16 @@ fn main() -> gtk::glib::ExitCode {
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()))
         .init();
     data::guard::harden_process();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     let _ = rt::rt();
     // "Forgot PIN?": what it started is finished before anything shows.
     data::reset::finish();
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                ui::lock::on_foreground();
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     if let Ok(v) = crate::hook!("MAPSCTRL_BENCH") {
         map::bench::run(&v);

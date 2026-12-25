@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intact::{self, State};
 use crate::routing::{Avoid, TravelMode, Units};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -337,26 +338,28 @@ pub fn load() -> Prefs {
     if let Some(p) = CACHE.try_with(|c| c.borrow().clone()).ok().flatten() {
         return p;
     }
-    let p: Prefs = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let (mut p, state) = intact::load_checked::<Prefs>(&path());
+    if state.suspect() {
+        // What might have been turned off for your privacy stays off.
+        p.keep_recent_searches = false;
+        p.ntfy_enabled = false;
+        p.transit_enabled = false;
+    }
+    if state == State::Damaged {
+        // (A copy of the file as it was is kept, intact.rs.)
+        if let Ok(j) = serde_json::to_vec_pretty(&p) {
+            let _ = intact::write(&path(), &j);
+        }
+    }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     p
 }
 
 
 pub fn save(p: &Prefs) {
-    let path = path();
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let tmp = path.with_extension("json.tmp");
         // Only for you (it holds the ntfy topic of the ETA share).
-        use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
-        let written = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(&j));
-        if written.is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
+        let _ = intact::write(&path(), &j);
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS.with(|w| {

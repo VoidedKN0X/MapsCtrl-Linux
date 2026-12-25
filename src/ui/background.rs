@@ -15,8 +15,10 @@ struct State {
     hold: Option<gio::ApplicationHoldGuard>,
     suspend: Option<u32>,
     idle: Option<u32>,
-    nav_shown: bool,
-    dl_shown: bool,
+    /// What the navigation notification says now.
+    nav_shown: Option<String>,
+    /// The percentage the download notification shows now, when there is one.
+    dl_shown: Option<Option<u64>>,
     timer: Option<gtk::glib::SourceId>,
 }
 
@@ -102,16 +104,20 @@ pub fn update() {
             }
         }
         // "Navigating" / "Recording a track".
-        if nav || rec {
-            let n = gio::Notification::new("MapsCtrl");
-            n.set_body(Some(if nav { t("Navigating") } else { t("Recording a track") }));
-            n.set_priority(gio::NotificationPriority::Low);
-            n.set_default_action("app.activate");
-            app.send_notification(Some("navigation"), &n);
-            s.nav_shown = true;
-        } else if s.nav_shown {
-            app.withdraw_notification("navigation");
-            s.nav_shown = false;
+        let text = if nav { Some(t("Navigating")) } else if rec { Some(t("Recording a track")) } else { None };
+        // Sent only when it says something new: this runs with every position.
+        if s.nav_shown.as_deref() != text {
+            match text {
+                Some(text) => {
+                    let n = gio::Notification::new("MapsCtrl");
+                    n.set_body(Some(text));
+                    n.set_priority(gio::NotificationPriority::Low);
+                    n.set_default_action("app.activate");
+                    app.send_notification(Some("navigation"), &n);
+                }
+                None => app.withdraw_notification("navigation"),
+            }
+            s.nav_shown = text.map(str::to_string);
         }
         if dl && s.timer.is_none() {
             s.timer = Some(gtk::glib::timeout_add_seconds_local(1, || {
@@ -122,9 +128,8 @@ pub fn update() {
             if let Some(id) = s.timer.take() {
                 id.remove();
             }
-            if s.dl_shown {
+            if s.dl_shown.take().is_some() {
                 app.withdraw_notification("downloads");
-                s.dl_shown = false;
             }
         }
     });
@@ -139,12 +144,15 @@ fn show_downloads() {
         update();
         return;
     }
+    let now = percent();
+    if STATE.with(|s| std::mem::replace(&mut s.borrow_mut().dl_shown, Some(now)) == Some(now)) {
+        return;
+    }
     let n = gio::Notification::new(t("Downloading maps"));
-    if let Some(p) = percent() {
+    if let Some(p) = now {
         n.set_body(Some(&f("{n}%", &[("n", &p)])));
     }
     n.set_priority(gio::NotificationPriority::Low);
     n.set_default_action("app.activate");
     app.send_notification(Some("downloads"), &n);
-    STATE.with(|s| s.borrow_mut().dl_shown = true);
 }

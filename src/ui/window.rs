@@ -98,7 +98,7 @@ impl Window {
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
         // too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
@@ -117,7 +117,16 @@ impl Window {
         // Navigation, recording and downloads keep the app (and the phone) awake while they run.
         crate::bus::watch_all(&home, &[crate::bus::Topic::Nav, crate::bus::Topic::Recorder, crate::bus::Topic::Downloads, crate::bus::Topic::Segments, crate::bus::Topic::Terrain, crate::bus::Topic::Settings], crate::ui::background::update);
         let w = self.clone();
-        crate::bus::watch(&home, crate::bus::Topic::Saved, move || w.check_saved());
+        crate::bus::watch(&home, crate::bus::Topic::Saved, move || {
+            w.check_saved();
+            if crate::saved::take_not_saved() {
+                // (Instead of the "Saved" that is on the screen already.)
+                w.0.toasts.dismiss_all();
+                w.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            // (Also what was found before: the saved places are read last.)
+            tell_unreadable(w.widget());
+        });
         self.check_saved();
     }
 
@@ -147,4 +156,20 @@ impl Window {
             self.0.nav.pop_to_tag("home");
         }
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+/// Not behind the app lock: the note stays until it is unlocked (lock.rs asks again then).
+pub fn tell_unreadable(win: &adw::ApplicationWindow) {
+    if crate::ui::cover::shown(win) {
+        return;
+    }
+    use crate::i18n::t;
+    let (dir, data) = (crate::data::prefs::dir(), crate::data::data_dir());
+    crate::ui::unreadable::tell(win, &[
+        (dir.join("settings.json"), t("Settings: some are back to what they were at the start, and recent searches, sharing your arrival time and public transport are off. Check them.")),
+        (data.join("saved.json"), t("Saved places and tracks: some may be missing.")),
+        (crate::data::maps::index_file(), t("Downloaded maps: some may be missing from the list. Download them again.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }

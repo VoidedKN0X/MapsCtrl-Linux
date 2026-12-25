@@ -8,6 +8,7 @@ pub mod home;
 pub mod cover;
 pub mod in_front;
 pub mod lock;
+pub mod unreadable;
 pub mod more;
 pub mod nav_ui;
 pub mod place;
