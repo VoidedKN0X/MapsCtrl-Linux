@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-25)
+
+Places and tracks saved while this phone's keyring doesn't answer are an ordinary file until the keyring answers; they are now encrypted as soon as it does, instead of at the next change or start. When the phone's speech program hangs, MapsCtrl ends it after 20 seconds and goes on with the next directions; before, it waited without end. An arrival message that the server redirects elsewhere no longer counts as sent, and it is never sent on to another server. The sound for driving too fast reaches the phone's feedback service, which refused it before. The keys of the PIN page stay in place while its text changes; at large text, taps could miss. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Tested with a stand-in for the speech program and a made-up route; fingerprint not tried.
+
 ## v1.0.22 (2026-12-25)
 
 A damaged file on this phone (settings, saved places and tracks, or the list of maps) no longer makes MapsCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. When a place can't be saved, for example because the phone's storage is full, MapsCtrl now says so instead of "Saved". During navigation the notification is only sent again when its text changes. **Security:** when the app lock's own file is damaged or gone, MapsCtrl stays locked with your PIN, or waits for the phone's keyring.
