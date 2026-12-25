@@ -348,6 +348,7 @@ pub fn lock_screen(win: &Window) {
     }
     p.set_message(&normal(), false);
     if crate::data::reset::failed() {
+        p.keep_room(&[t("Not everything could be deleted, so the app lock stays on. Try again.")]);
         p.set_message(t("Not everything could be deleted, so the app lock stays on. Try again."), true);
     }
     p.show_dots(lock::pin_length());

@@ -153,7 +153,10 @@ fn sealed_or_plain(plain: Vec<u8>) -> Vec<u8> {
             out.extend(keys::seal(&key, &plain));
             out
         }
-        None => plain,
+        None => {
+            crate::data::later::later(seal_now);
+            plain
+        }
     }
 }
 
@@ -225,6 +228,14 @@ static NOT_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 /// True once after that, for the window that tells you.
 pub fn take_not_saved() -> bool {
     NOT_SAVED.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// The file is encrypted when it's still an ordinary one and the keyring answers. False: not yet.
+pub fn seal_now() -> bool {
+    match intact::bytes(&file()) {
+        Ok(Some(b)) if !is_sealed(&b) => keys::get(keys::DATA, true).is_ok_and(|k| k.is_some()) && write(),
+        _ => true,
+    }
 }
 
 fn write() -> bool {

@@ -117,6 +117,7 @@ fn main() -> gtk::glib::ExitCode {
             saved::open();
         });
     });
+    app.connect_shutdown(|_| data::later::last_try(saved::seal_now));
     app.connect_activate(activate);
     // geo: links from other apps.
     app.connect_open(|app, files, _| {
