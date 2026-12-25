@@ -232,6 +232,10 @@ pub fn take_not_saved() -> bool {
 
 /// The file is encrypted when it's still an ordinary one and the keyring answers. False: not yet.
 pub fn seal_now() -> bool {
+    // (Not read yet: what is in the file isn't known here, and the empty lists must never go over it.)
+    if !ready() {
+        return false;
+    }
     match intact::bytes(&file()) {
         Ok(Some(b)) if !is_sealed(&b) => keys::get(keys::DATA, true).is_ok_and(|k| k.is_some()) && write(),
         _ => true,
@@ -241,7 +245,10 @@ pub fn seal_now() -> bool {
 fn write() -> bool {
     static WRITING: Mutex<()> = Mutex::new(());
     let _g = WRITING.lock().unwrap();
-    let (unreadable, data) = with(|s| (s.unreadable, s.data.clone()));
+    let (ready, unreadable, data) = with(|s| (s.ready, s.unreadable, s.data.clone()));
+    if !ready {
+        return false;
+    }
     if unreadable {
         return true;
     }
