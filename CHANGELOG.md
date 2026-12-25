@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-25)
+
+The map kept asking for your position while it was covered by another app or by the lock. It now only does so while the map is in front of you. Navigation and recording a track go on as before. Nothing was saved or shown. Tried with a made-up position.
+
 ## v1.0.20 (2026-12-25)
 
 Security: while MapsCtrl is locked, open menus and windows are hidden too. They come back when you unlock it, with what you typed, and you stay on the page you were on.

@@ -1,6 +1,6 @@
 [package]
 name = "mapsctrl"
-version = "1.0.20"
+version = "1.0.21"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "MapsCtrl for Linux phones: private, offline maps and navigation (GTK4/libadwaita)"
