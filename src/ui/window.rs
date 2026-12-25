@@ -112,6 +112,8 @@ impl Window {
         if crate::data::lock::enabled() && !crate::data::lock::is_open() {
             crate::ui::lock::lock_screen(self);
         }
+        // Your position only while MapsCtrl is in front of you and unlocked (the lock hides this layer).
+        crate::ui::in_front::watch(&self.0.overlay, crate::location::map_in_front);
         // Navigation, recording and downloads keep the app (and the phone) awake while they run.
         crate::bus::watch_all(&home, &[crate::bus::Topic::Nav, crate::bus::Topic::Recorder, crate::bus::Topic::Downloads, crate::bus::Topic::Segments, crate::bus::Topic::Terrain, crate::bus::Topic::Settings], crate::ui::background::update);
         let w = self.clone();

@@ -267,8 +267,6 @@ fn build(h: &Rc<Home>) {
             crate::location::set_fake(crate::location::Fix { point: LatLon::new(parts[0], parts[1]), accuracy: 8.0, bearing: parts.get(2).map(|b| *b as f32), speed: parts.get(3).map(|s| *s as f32), time: crate::fmt::now_ms() });
         }
     }
-    // The map follows the screen: your position only while MapsCtrl is open.
-    crate::location::start("map");
     refresh(h);
     // For checking screens on a device: MAPSCTRL_TAB=saved, MAPSCTRL_PAGE=you|settings|licences|search|layers.
     if let Ok(tb) = crate::hook!("MAPSCTRL_TAB") {

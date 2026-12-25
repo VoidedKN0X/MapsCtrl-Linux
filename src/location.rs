@@ -55,6 +55,7 @@ pub fn has_permission() -> bool {
 /// Starts updates for `user` ("map", "nav", "track").
 pub fn start(user: &'static str) {
     if FAKE.with(|f| f.get()) {
+        test_users(user, true);
         return;
     }
     let go = STATE.with(|s| {
@@ -89,7 +90,43 @@ pub fn start(user: &'static str) {
     }
 }
 
+/// In a test with a made-up position: who follows it now (nothing is asked of the phone).
+fn test_users(user: &'static str, on: bool) {
+    STATE.with(|s| {
+        let u = &mut s.borrow_mut().users;
+        if on {
+            u.insert(user);
+        } else {
+            u.remove(user);
+        }
+        eprintln!("TEST location: {u:?}");
+    });
+}
+
+/// The map in front of you follows your position; behind the app lock, behind another app or minimised it
+/// doesn't. (Navigation and recording a track go on.) A refusal isn't asked again by coming back.
+pub fn map_in_front(on: bool) {
+    thread_local! { static FRONT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+    FRONT.with(|f| f.set(on));
+    if on {
+        if !denied() {
+            start("map");
+        }
+        return;
+    }
+    // A glance at the notifications or the question for permission doesn't start it all over.
+    glib::timeout_add_seconds_local_once(2, || {
+        if !FRONT.with(|f| f.get()) {
+            stop("map");
+        }
+    });
+}
+
 pub fn stop(user: &'static str) {
+    if FAKE.with(|f| f.get()) {
+        test_users(user, false);
+        return;
+    }
     let client = STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.users.remove(user);
