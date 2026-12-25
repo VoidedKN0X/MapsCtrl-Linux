@@ -204,7 +204,21 @@ pub fn is_cancelled(e: &anyhow::Error) -> bool {
 
 /// POSTs a short text message (ntfy). Returns the status.
 pub async fn post_text(url: &str, body: &str, headers: &[(&str, &str)]) -> Result<u16> {
-    let mut r = client().post(url).header("Content-Type", "text/plain; charset=utf-8").body(body.to_string());
+    static C: OnceLock<reqwest::Client> = OnceLock::new();
+    let c = C.get_or_init(|| poster().https_only(true).build().expect("http client"));
+    post_with(c, url, body, headers).await
+}
+
+/// For messages: a 301, 302 or 303 would turn the message into a plain read of another page, which then counts as
+/// sent. Those are the answer themselves; only 307 and 308 send the message on.
+fn poster() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().user_agent(user_agent()).connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::custom(|a| {
+        if a.previous().len() > 5 || !matches!(a.status().as_u16(), 307 | 308) { a.stop() } else { a.follow() }
+    }))
+}
+
+async fn post_with(client: &reqwest::Client, url: &str, body: &str, headers: &[(&str, &str)]) -> Result<u16> {
+    let mut r = client.post(url).header("Content-Type", "text/plain; charset=utf-8").body(body.to_string());
     for (k, v) in headers {
         r = r.header(*k, *v);
     }
@@ -226,4 +240,33 @@ pub fn describe(e: &anyhow::Error) -> String {
     }
     let s = crate::plain::cause(&format!("{e:#}"));
     s.chars().take(120).collect()
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn a_message_sent_on_as_a_read_isnt_sent() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let s2 = seen.clone();
+    tokio::spawn(async move {
+        while let Ok((mut c, _)) = l.accept().await {
+            let mut b = vec![0; 4096];
+            let n = c.read(&mut b).await.unwrap_or(0);
+            let line = String::from_utf8_lossy(&b[..n]).lines().next().unwrap_or("").to_string();
+            let code = line.split('/').nth(1).and_then(|x| x.split(' ').next()).unwrap_or("").to_string();
+            s2.lock().unwrap().push(line);
+            let a = if code == "there" { "HTTP/1.1 200 OK\r\n".into() } else { format!("HTTP/1.1 {code} Moved\r\nLocation: /there\r\n") };
+            let _ = c.write_all(format!("{a}Content-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await;
+        }
+    });
+    let c = poster().no_proxy().build().unwrap();
+    for code in [301, 302, 303] {
+        assert_eq!(post_with(&c, &format!("{base}/{code}"), "x", &[]).await.unwrap(), code);
+    }
+    assert_eq!(post_with(&c, &format!("{base}/308"), "x", &[]).await.unwrap(), 200);
+    let seen = seen.lock().unwrap();
+    assert!(seen.iter().all(|l| l.starts_with("POST")), "{seen:?}");
+    assert_eq!(seen.len(), 5);
 }

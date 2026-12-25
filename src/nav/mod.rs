@@ -2,6 +2,7 @@
 //! Route planning (RoutePlanner.kt) and turn-by-turn navigation (NavigationSession.kt).
 
 pub mod tracker;
+mod feedback;
 pub mod voice;
 
 use std::cell::RefCell;

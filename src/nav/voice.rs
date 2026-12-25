@@ -5,6 +5,12 @@
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::sync::mpsc::{channel, Sender};
+use std::time::{Duration, Instant};
+
+/// How long one sentence may take. (`spd-say -w` waits as long as the phone's sound service does.)
+const LONGEST: Duration = Duration::from_secs(20);
+/// A direction that has waited longer than this isn't spoken any more: you are past the place it's about.
+const TOO_LATE: Duration = Duration::from_secs(8);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Engine {
@@ -33,15 +39,17 @@ pub fn engine() -> Option<Engine> {
     })
 }
 
-fn queue() -> &'static Sender<String> {
-    static Q: OnceLock<Sender<String>> = OnceLock::new();
+fn queue() -> &'static Sender<(String, Instant)> {
+    static Q: OnceLock<Sender<(String, Instant)>> = OnceLock::new();
     Q.get_or_init(|| {
-        let (tx, rx) = channel::<String>();
+        let (tx, rx) = channel::<(String, Instant)>();
         std::thread::Builder::new()
             .name("voice".into())
             .spawn(move || {
-                while let Ok(text) = rx.recv() {
-                    say_now(&text);
+                while let Ok((text, asked)) = rx.recv() {
+                    if asked.elapsed() < TOO_LATE {
+                        say_now(&text);
+                    }
                 }
             })
             .expect("voice thread");
@@ -69,19 +77,49 @@ fn say_now(text: &str) {
         }
         None => return,
     };
-    let _ = cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    run(cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()), LONGEST);
+}
+
+/// Runs [cmd] to its end, or ends it after [longest].
+fn run(cmd: &mut Command, longest: Duration) {
+    let Ok(mut child) = cmd.spawn() else { return };
+    let since = Instant::now();
+    while let Ok(None) = child.try_wait() {
+        if since.elapsed() >= longest {
+            let _ = child.kill();
+            let _ = child.wait();
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 /// Speaks `text` after whatever is being said now.
 pub fn speak(text: &str) {
-    let _ = queue().send(text.to_string());
+    let _ = queue().send((text.to_string(), Instant::now()));
 }
 
 /// A short warning sound (the over-speed alert) through feedbackd, the phone's haptics and sound service.
 pub fn beep() {
-    use gio::prelude::*;
-    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) else { return };
-    let hints = gtk::glib::VariantDict::new(None);
-    let args = (crate::app_id(), "bell-terminal", hints.end(), -1i32).to_variant();
-    bus.call(Some("org.sigxcpu.Feedback"), "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", "TriggerFeedback", Some(&args), None, gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
+    thread_local! {
+        /// (A signal ends when it's dropped.)
+        static LAST: std::cell::RefCell<Option<super::feedback::Signal>> = const { std::cell::RefCell::new(None) };
+    }
+    LAST.with(|l| l.replace(Some(super::feedback::Signal::start(crate::app_id(), "bell-terminal", &[], super::feedback::ONCE))));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_program_that_hangs_is_ended() {
+        let t = Instant::now();
+        run(Command::new("sleep").arg("30"), Duration::from_millis(300));
+        assert!(t.elapsed() >= Duration::from_millis(300) && t.elapsed() < Duration::from_secs(5));
+        let t = Instant::now();
+        run(&mut Command::new("true"), Duration::from_secs(20));
+        run(&mut Command::new("not-a-program-here"), Duration::from_secs(20));
+        assert!(t.elapsed() < Duration::from_secs(5));
+    }
 }
