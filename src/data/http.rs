@@ -210,10 +210,12 @@ pub async fn post_text(url: &str, body: &str, headers: &[(&str, &str)]) -> Resul
 }
 
 /// For messages: a 301, 302 or 303 would turn the message into a plain read of another page, which then counts as
-/// sent. Those are the answer themselves; only 307 and 308 send the message on.
+/// sent. Those are the answer themselves; only 307 and 308
+/// send the message on, and only within the same server: where you are and when you arrive is for nobody else.
 fn poster() -> reqwest::ClientBuilder {
     reqwest::Client::builder().user_agent(user_agent()).connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::custom(|a| {
-        if a.previous().len() > 5 || !matches!(a.status().as_u16(), 307 | 308) { a.stop() } else { a.follow() }
+        let same = a.previous().first().is_some_and(|first| first.origin() == a.url().origin());
+        if !same || a.previous().len() > 5 || !matches!(a.status().as_u16(), 307 | 308) { a.stop() } else { a.follow() }
     }))
 }
 
@@ -248,6 +250,7 @@ async fn a_message_sent_on_as_a_read_isnt_sent() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", l.local_addr().unwrap());
+    let port = l.local_addr().unwrap().port();
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let s2 = seen.clone();
     tokio::spawn(async move {
@@ -256,8 +259,10 @@ async fn a_message_sent_on_as_a_read_isnt_sent() {
             let n = c.read(&mut b).await.unwrap_or(0);
             let line = String::from_utf8_lossy(&b[..n]).lines().next().unwrap_or("").to_string();
             let code = line.split('/').nth(1).and_then(|x| x.split(' ').next()).unwrap_or("").to_string();
+            // (The same listener under another name counts as another server.)
+            let to = if line.contains("/away") { format!("http://localhost:{port}/there") } else { "/there".into() };
             s2.lock().unwrap().push(line);
-            let a = if code == "there" { "HTTP/1.1 200 OK\r\n".into() } else { format!("HTTP/1.1 {code} Moved\r\nLocation: /there\r\n") };
+            let a = if code == "there" { "HTTP/1.1 200 OK\r\n".into() } else { format!("HTTP/1.1 {code} Moved\r\nLocation: {to}\r\n") };
             let _ = c.write_all(format!("{a}Content-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await;
         }
     });
@@ -266,7 +271,10 @@ async fn a_message_sent_on_as_a_read_isnt_sent() {
         assert_eq!(post_with(&c, &format!("{base}/{code}"), "x", &[]).await.unwrap(), code);
     }
     assert_eq!(post_with(&c, &format!("{base}/308"), "x", &[]).await.unwrap(), 200);
+    for code in [307, 308] {
+        assert_eq!(post_with(&c, &format!("{base}/{code}/away"), "x", &[]).await.unwrap(), code);
+    }
     let seen = seen.lock().unwrap();
     assert!(seen.iter().all(|l| l.starts_with("POST")), "{seen:?}");
-    assert_eq!(seen.len(), 5);
+    assert_eq!(seen.len(), 7);
 }
