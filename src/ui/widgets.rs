@@ -230,7 +230,7 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     }
     r.connect_active_notify(move |r| {
         // A light tick when flipped, like the system switches (islandToggle).
-        crate::ui::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        crate::ui::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
         on(r.is_active())
     });
     r

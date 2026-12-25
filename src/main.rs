@@ -30,6 +30,7 @@ mod bus;
 mod data;
 mod fmt;
 mod geo;
+mod haptic;
 mod i18n;
 // (Shared: each app uses the part it needs.)
 #[allow(dead_code)]

@@ -494,7 +494,7 @@ fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
         let (st, pages, n) = (h.stack.clone(), h.pages.clone(), *name);
         b.connect_clicked(move |_| {
             if st.visible_child_name().as_deref() != Some(n) {
-                crate::ui::haptic("button-pressed");
+                crate::ui::haptic(crate::haptic::TOUCH);
             } else if let Some(page) = pages.visible_child().filter(|_| n != "map") {
                 // The tab you are on: back to the top of its list. (The pages themselves are in
                 // `pages`; the bar's own stack only holds the names. The map has no top.)

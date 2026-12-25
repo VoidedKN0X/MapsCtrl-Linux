@@ -6,7 +6,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::gio;
 use gtk::glib;
 
 pub use crate::data::away::expect_return;
@@ -158,11 +157,8 @@ impl Pad {
             }
             glib::ControlFlow::Continue
         });
-        // A short buzz through feedbackd, as Android's haptic feedback.
-        if let Ok(p) = gio::DBusProxy::for_bus_sync(gio::BusType::Session, gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gio::Cancellable::NONE) {
-            let hints = glib::VariantDict::new(None).end();
-            p.call("TriggerFeedback", Some(&(crate::app_id(), "button-pressed", hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
-        }
+        // A wrong or refused PIN, as Android's haptic feedback.
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
     }
     /// Wires the digit keys: `changed` after every change.
     fn keypad(self: &Rc<Self>, changed: impl Fn() + 'static) {
@@ -185,6 +181,7 @@ impl Pad {
                         p.pop();
                     } else if p.len() < lock::PIN_MAX {
                         p.push_str(&k);
+                        crate::haptic::haptic(crate::app_id(), crate::haptic::TOUCH);
                     }
                 }
                 changed();
@@ -616,7 +613,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                 p2.set_message(&msg(), false);
             }
             p2.show_confirm(n >= lock::PIN_MIN);
-            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("Done") } else { t("Next") });
+            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("OK") } else { t("Continue") });
         });
     }
     {
