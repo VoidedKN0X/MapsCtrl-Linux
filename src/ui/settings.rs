@@ -283,15 +283,24 @@ fn privacy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
                     fp2.set_active(false);
                     return;
                 }
-                w.toast(t("Confirm your fingerprint"));
-                if crate::ui::lock::verify_fingerprint().await && lock::enable_biometric(&fingers.unwrap_or_default()) {
-                    w.toast(t("Saved"));
-                } else {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
-                    fp2.set_active(false);
-                }
+                let w2 = w.clone();
+                crate::ui::lock::pin_request(&w, Request::Fingerprint, move || {
+                    let (w, at) = (w2.clone(), lock::locks());
+                    w.toast(t("Confirm your fingerprint"));
+                    crate::rt::spawn_local(async move {
+                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&crate::ui::lock::fingers().await.unwrap_or_default());
+                        if ok {
+                            w.toast(t("Saved"));
+                        } else if lock::locks() == at {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
+                        bus::emit(Topic::Settings); // (the page once more, with the switch as it is)
+                    });
+                });
             });
         });
+        // Left without the PIN: the switch shows the real state again.
+        fp.connect_map(|r| r.set_active(lock::biometric_enabled()));
         g.add(&fp);
         let opts: Vec<(String, String)> = prefs::LOCK_TIMEOUTS.iter().map(|x| (x.to_string(), prefs::lock_timeout_label(x).to_string())).collect();
         g.add(&widgets::choice_row(win, t("Lock again"), Some("mapsctrl-timer-symbolic"), opts, s.lock_timeout.clone(), |v| {
