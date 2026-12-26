@@ -250,14 +250,20 @@ fn privacy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
     let lock_on = lock::enabled();
     let g = Group::new(Some(t("Privacy"))).with_footer(t("The lock covers MapsCtrl's screens: your saved places, Home and Work, tracks and recent searches. MapsCtrl has no account, analytics or tracking, and goes online only for what you start."));
     let w = win.clone();
-    g.add(&widgets::switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening MapsCtrl. Navigation, spoken directions, track recording and ETA sharing keep running while it's locked.")), Some("mapsctrl-lock-symbolic"), lock_on, move |on| {
+    let row = widgets::switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening MapsCtrl. Navigation, spoken directions, track recording and ETA sharing keep running while it's locked.")), Some("mapsctrl-lock-symbolic"), lock_on, move |on| {
+        if on == lock::enabled() {
+            return;
+        }
         let w2 = w.clone();
         let req = if on { Request::Enable } else { Request::Disable };
         crate::ui::lock::pin_request(&w, req, move || {
             w2.toast(t("Saved"));
             bus::emit(Topic::Settings);
         });
-    }));
+    });
+    // Left without a PIN: the switch shows the real state again.
+    row.connect_map(|r| r.set_active(lock::enabled()));
+    g.add(&row);
     if lock_on {
         let w = win.clone();
         g.add(&widgets::nav_row(t("Change app PIN"), Some(&f("At least {n} digits, separate from your phone's PIN", &[("n", &lock::PIN_MIN)])), Some("mapsctrl-password-symbolic"), move || {
