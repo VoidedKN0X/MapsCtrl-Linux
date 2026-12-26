@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2026-12-26">
+      <description>
+        <p>The compass no longer stays on behind the lock, behind another app, or after you moved the map by hand or tapped "Turn north up". Letting go of it doesn't hold the window up either when the sensor service is slow. All three were found by reading the code; tried on a phone with a made-up position, not with the real sensor.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-25">
       <description>
         <p>Places and tracks saved while this phone's keyring doesn't answer are an ordinary file until the keyring answers; they are now encrypted as soon as it does, instead of at the next change or start. When the phone's speech program hangs, MapsCtrl ends it after 20 seconds and goes on with the next directions; before, it waited without end. An arrival message that the server redirects elsewhere no longer counts as sent, and it is never sent on to another server. The sound for driving too fast reaches the phone's feedback service, which refused it before. The keys of the PIN page stay in place while its text changes; at large text, taps could miss. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Tested with a stand-in for the speech program and a made-up route; fingerprint not tried.</p>
