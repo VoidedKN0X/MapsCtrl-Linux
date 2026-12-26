@@ -4,6 +4,19 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-27)
+
+- Pages no longer run off the screen with very large text in German and French, buttons show their whole text, and longer descriptions aren't cut off after a few lines. On the page with the licences each licence stands under its description there.
+- The dots of a long PIN stay on the screen.
+- A screen reader reads the delete key of the PIN pad by its name.
+- The corners of a long message no longer cut into its words.
+- When your saved places can't be read, importing a GPX file says so and changes nothing. (Found by reading the code.)
+- Settings and GPX files you save are written whole: when that fails, the file from before stays. (Found by reading the code.)
+
+Security: stricter checks when you change the PIN, turn on the fingerprint or turn off the app lock.
+
+Tried on a Fairphone 6 with a made-up map and a stand-in fingerprint reader, with the update from 1.0.24; the PIN and the settings stay. French, and the names for a screen reader, on a PC with the phone's system. Not tried with a real finger.
+
 ## v1.0.24 (2026-12-26)
 
 The compass no longer stays on behind the lock, behind another app, or after you moved the map by hand or tapped "Turn north up". Letting go of it doesn't hold the window up either when the sensor service is slow. All three were found by reading the code; tried on a phone with a made-up position, not with the real sensor.

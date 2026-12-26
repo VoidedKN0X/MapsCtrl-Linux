@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.25" date="2026-12-26">
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.25</url>
+    </release>
     <release version="1.0.24" date="2026-12-26">
       <description>
         <p>The compass no longer stays on behind the lock, behind another app, or after you moved the map by hand or tapped "Turn north up". Letting go of it doesn't hold the window up either when the sensor service is slow. All three were found by reading the code; tried on a phone with a made-up position, not with the real sensor.</p>
