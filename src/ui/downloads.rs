@@ -169,6 +169,7 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     if installed.iter().any(|m| !m.imported) {
         let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(16).build();
         b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
+        crate::ui::fit::button(&b);
         let w = win.clone();
         b.connect_clicked(move |b| {
             b.set_sensitive(false);

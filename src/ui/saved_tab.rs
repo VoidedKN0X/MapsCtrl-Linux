@@ -201,6 +201,9 @@ fn import(win: &Window) {
         let Ok(file) = r else { return };
         let Some(path) = file.path() else { return };
         let text = std::fs::read(&path).ok().filter(|b| b.len() < 64 * 1024 * 1024).map(|b| String::from_utf8_lossy(&b).into_owned());
+        if saved::unreadable() {
+            return w.toast(t("Can't open your saved places"));
+        }
         match text.and_then(|s| saved::import_gpx(&s)) {
             Some((p, tr)) => w.toast(&f("Imported {places} places and {tracks} tracks", &[("places", &p), ("tracks", &tr)])),
             None => w.toast(t("That file couldn't be read as GPX.")),
@@ -215,7 +218,7 @@ fn export(win: &Window, places: Vec<SavedPlace>, tracks: Vec<SavedTrack>, name: 
     d.save(Some(win.widget()), gtk::gio::Cancellable::NONE, move |r| {
         let Ok(file) = r else { return };
         let Some(path) = file.path() else { return };
-        let ok = std::fs::write(path, saved::export_gpx(&places, &tracks)).is_ok();
+        let ok = crate::data::save_as::write(&path, saved::export_gpx(&places, &tracks).as_bytes()).is_ok();
         w.toast(if ok { t("Exported") } else { t("Couldn't write the file.") });
     });
 }

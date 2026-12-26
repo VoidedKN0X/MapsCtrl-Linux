@@ -75,7 +75,7 @@ pub fn tab_head(win: &Window, text: &str) -> gtk::Box {
     row.append(&mark);
     row.append(&profile_button(win));
     head.append(&row);
-    let l = gtk::Label::builder().label(text).xalign(0.0).wrap(true).css_classes(["tab-title"]).build();
+    let l = gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["tab-title"]).build();
     let hold = gtk::GestureLongPress::new();
     hold.connect_pressed(|_, _, _| crate::ui::egg::hello());
     l.add_controller(hold);
@@ -164,6 +164,18 @@ impl Group {
     }
 }
 
+/// For a row whose description comes from a server or a file: that one may be a page long, so it ends after twelve lines.
+pub fn at_most_12(r: &adw::ActionRow) {
+    if large_text() {
+        r.set_subtitle_lines(12);
+    }
+}
+
+/// Text so large (above 1.35 times) that what stands side by side goes under each other, and a longer text gets the lines it needs.
+pub fn large_text() -> bool {
+    gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()) > 98304 * 27 / 20
+}
+
 /// A row's icon in its small rounded tile (GroupRow: 36, corners 12, the raised tone, icon 18).
 fn prefix_icon(row: &adw::ActionRow, icon: Option<&str>) {
     if let Some(i) = icon {
@@ -180,7 +192,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
     if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
         r.set_subtitle(&glib::markup_escape_text(s));
     }
-    r.set_subtitle_lines(4);
+    r.set_subtitle_lines(if large_text() { 0 } else { 4 });
     prefix_icon(&r, icon);
     r
 }
@@ -188,6 +200,7 @@ pub fn row(title: &str, subtitle: Option<&str>, icon: Option<&str>) -> adw::Acti
 /// A row for something that went wrong: the icon tile in the error colour.
 pub fn row_failed(title: &str, why: &str) -> adw::ActionRow {
     let r = row(title, Some(why), None);
+    at_most_12(&r);
     let i = gtk::Image::from_icon_name("mapsctrl-error-symbolic");
     i.add_css_class("row-tile");
     i.add_css_class("error-text");
@@ -369,6 +382,7 @@ pub fn button_pair(a: &gtk::Button, b: &gtk::Button) -> adw::WrapBox {
         if let Some(c) = btn.child().and_downcast::<adw::ButtonContent>() {
             c.set_can_shrink(false);
         }
+        crate::ui::fit::button(btn);
         btn.set_hexpand(true);
         w.append(btn);
     }
@@ -377,7 +391,7 @@ pub fn button_pair(a: &gtk::Button, b: &gtk::Button) -> adw::WrapBox {
 
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
-    let content = adw::ButtonContent::builder().can_shrink(true).label(label).build();
+    let content = adw::ButtonContent::builder().label(label).build();
     match icon {
         Some(i) => content.set_icon_name(i),
         // Without an icon AdwButtonContent still keeps room for one, and the label sat off-centre.
@@ -394,6 +408,7 @@ pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static)
         }
     }
     b.set_child(Some(&content));
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }

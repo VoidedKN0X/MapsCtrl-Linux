@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod background;
+pub mod fit;
 pub mod chart;
 pub mod downloads;
 pub mod egg;
@@ -35,8 +36,9 @@ pub fn square(icon: &str, tooltip: &str, on: impl Fn() + 'static) -> gtk::Button
     b
 }
 
-/// A label with css classes, ellipsized to `lines` lines.
+/// A label with css classes, ellipsized to `lines` lines (twice as many in large text).
 pub fn lbl(text: &str, css: &[&str], lines: i32) -> gtk::Label {
+    let lines = if lines > 1 && widgets::large_text() { lines * 2 } else { lines };
     let l = gtk::Label::builder().label(text).xalign(0.0).wrap(lines > 1).wrap_mode(gtk::pango::WrapMode::WordChar).ellipsize(gtk::pango::EllipsizeMode::End).lines(lines).build();
     for c in css {
         l.add_css_class(c);
@@ -63,7 +65,7 @@ pub fn clear(b: &gtk::Box) {
 pub fn sheet(win: &window::Window, title: &str, body: &impl IsA<gtk::Widget>) -> adw::Dialog {
     let tv = adw::ToolbarView::new();
     let h = adw::HeaderBar::new();
-    h.set_title_widget(Some(&gtk::Label::builder().label(title).css_classes(["title-4"]).build()));
+    h.set_title_widget(Some(&gtk::Label::builder().label(title).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["title-4"]).build()));
     tv.add_top_bar(&h);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(body).build();
     tv.set_content(Some(&sc));

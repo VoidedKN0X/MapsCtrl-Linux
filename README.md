@@ -59,6 +59,8 @@ Everything MapsCtrl for Android does, on a Linux phone:
 - **The Ctrl Tonal look**: every screen in tones of one colour, MapsCtrl's sky blue or, with **Colour
   from wallpaper** (on by default), the phone's accent colour; light, dark and pure black themes; cards
   as solid rounded blocks, a floating pill tab bar that blurs the map and lists under it, and **Reduce transparency** for a solid tab bar.
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong PIN. They follow the
+  phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 - **Easter egg:** zoom the map all the way out and the world says hello.
 
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (apps can't ask for that

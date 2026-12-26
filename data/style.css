@@ -136,3 +136,5 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 .result-row label.heading { font-weight: 600; }
 /* Toasts over the floating tab bar's height while the tabs show. */
 toastoverlay.above-bar > toast { margin-bottom: 68px; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }

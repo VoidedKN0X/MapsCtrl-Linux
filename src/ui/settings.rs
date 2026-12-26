@@ -272,7 +272,6 @@ fn privacy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
         }));
         let fp = widgets::switch_row(t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.")), Some("mapsctrl-fingerprint-symbolic"), lock::biometric_enabled(), |_| {});
         let w = win.clone();
-        let fp2 = fp.clone();
         fp.connect_active_notify(move |r| {
             if r.is_active() == lock::biometric_enabled() {
                 return;
@@ -281,28 +280,12 @@ fn privacy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
                 lock::disable_biometric();
                 return;
             }
-            let (w, fp2) = (w.clone(), fp2.clone());
-            crate::rt::spawn_local(async move {
-                let fingers = crate::ui::lock::fingers().await;
-                if fingers.as_deref().is_none_or(str::is_empty) {
-                    w.toast(t("Set up a fingerprint on this phone first"));
-                    fp2.set_active(false);
-                    return;
+            let w2 = w.clone();
+            crate::ui::lock::turn_on_finger(&w, move |ok| {
+                if ok {
+                    w2.toast(t("Saved"));
                 }
-                let w2 = w.clone();
-                crate::ui::lock::pin_request(&w, Request::Fingerprint, move || {
-                    let (w, at) = (w2.clone(), lock::locks());
-                    w.toast(t("Confirm your fingerprint"));
-                    crate::rt::spawn_local(async move {
-                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&crate::ui::lock::fingers().await.unwrap_or_default());
-                        if ok {
-                            w.toast(t("Saved"));
-                        } else if lock::locks() == at {
-                            w.toast(t("Couldn't set up fingerprint unlock"));
-                        }
-                        bus::emit(Topic::Settings); // (the page once more, with the switch as it is)
-                    });
-                });
+                bus::emit(Topic::Settings); // (the page once more, with the switch as it is)
             });
         });
         // Left without the PIN: the switch shows the real state again.
@@ -340,7 +323,7 @@ fn backup_group(win: &Window, c: &gtk::Box) {
             let Ok(file) = r else { return };
             let Some(path) = file.path() else { return };
             let created = gtk::glib::DateTime::now_local().ok().and_then(|d| d.format_iso8601().ok()).map(|s| s.to_string()).unwrap_or_default();
-            let ok = std::fs::write(path, prefs::backup_export(&prefs::load(), &created)).is_ok();
+            let ok = crate::data::save_as::write(&path, prefs::backup_export(&prefs::load(), &created).as_bytes()).is_ok();
             w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the settings file") });
         });
     }));
@@ -392,8 +375,11 @@ pub fn open_licences(win: &Window) {
     let body = widgets::column();
     let row = |g: &Group, title: &str, sub: &str, value: Option<&str>, url: &'static str| {
         let w = win.clone();
-        let r = widgets::button_row(title, Some(sub), None, move || crate::ui::open_url(&w, url));
-        if let Some(v) = value {
+        // (In large text the licence goes under the description: beside it, it would stand there letter by letter.)
+        let large = widgets::large_text();
+        let sub = value.filter(|_| large).map_or(sub.to_string(), |v| format!("{sub}\n{v}"));
+        let r = widgets::button_row(title, Some(&sub), None, move || crate::ui::open_url(&w, url));
+        if let Some(v) = value.filter(|_| !large) {
             // (Whole: "LGPL-2.1" cut off says nothing. The text beside it wraps.)
             let l = lbl(v, &["mono", "muted"], 1);
             l.set_ellipsize(gtk::pango::EllipsizeMode::None);

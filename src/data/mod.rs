@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod away;
 pub mod directory;
+pub mod fprint;
 pub mod http;
 pub mod guard;
 pub mod keys;
@@ -12,6 +13,7 @@ pub(crate) use crate::intact;
 pub mod maps;
 pub mod prefs;
 pub mod reset;
+pub mod save_as;
 pub mod segments;
 pub mod terrain;
 
