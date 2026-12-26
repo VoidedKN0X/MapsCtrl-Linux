@@ -99,6 +99,7 @@ fn test_users(user: &'static str, on: bool) {
         } else {
             u.remove(user);
         }
+        #[cfg(feature = "testhooks")]
         eprintln!("TEST location: {u:?}");
     });
 }
@@ -288,6 +289,7 @@ fn compass_update() {
     });
     if FAKE.with(|f| f.get()) {
         // In a test with a made-up position nothing is asked of the phone.
+        #[cfg(feature = "testhooks")]
         eprintln!("TEST compass: {on}");
         return;
     }
