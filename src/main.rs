@@ -40,6 +40,7 @@ mod map;
 mod nav;
 mod routing;
 mod rt;
+mod save_failed;
 mod saved;
 mod search;
 mod theme;

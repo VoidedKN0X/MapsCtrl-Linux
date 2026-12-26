@@ -200,6 +200,7 @@ fn build(h: &Rc<Home>) {
     h.map.connect_user_pan(move || {
         if hh.follow.get() != Follow::Off {
             hh.follow.set(Follow::Off);
+            crate::location::compass("map", false);
             refresh_buttons(&hh);
         }
         if nav::navigating() && !hh.nav_panned.get() {
@@ -585,6 +586,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     h.north.connect_clicked(move |_| {
         if hh.follow.get() == Follow::Compass {
             hh.follow.set(Follow::Follow);
+            crate::location::compass("map", false);
         }
         hh.map.rotate(0.0);
         refresh_buttons(&hh);
@@ -610,7 +612,7 @@ fn build_map_overlay(h: &Rc<Home>) {
             }
         };
         hh.follow.set(next);
-        crate::location::compass(next == Follow::Compass);
+        crate::location::compass("map", next == Follow::Compass);
         refresh_buttons(&hh);
         on_position(&hh);
     });
@@ -833,7 +835,7 @@ pub fn refresh(h: &Rc<Home>) {
     let show_bar = !navigating && !planning && !searching;
     thread_local! { static WAS_NAV: Cell<bool> = const { Cell::new(false) }; }
     if WAS_NAV.with(|w| w.replace(navigating)) != navigating {
-        crate::location::compass(navigating);
+        crate::location::compass("nav", navigating);
         on_nav_changed(h, navigating);
     }
     h.tabbar.set_visible(show_bar);

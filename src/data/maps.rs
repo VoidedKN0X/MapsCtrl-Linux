@@ -134,7 +134,7 @@ fn save(transform: impl FnOnce(&mut Vec<InstalledMap>)) {
         s.installed.clone()
     });
     if let Ok(j) = serde_json::to_vec(&list) {
-        let _ = crate::intact::write(&index_file(), &j);
+        crate::save_failed::tell(crate::intact::write(&index_file(), &j));
     }
     emit(Topic::Maps);
 }

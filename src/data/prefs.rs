@@ -347,9 +347,7 @@ pub fn load() -> Prefs {
     }
     if state == State::Damaged {
         // (A copy of the file as it was is kept, intact.rs.)
-        if let Ok(j) = serde_json::to_vec_pretty(&p) {
-            let _ = intact::write(&path(), &j);
-        }
+        crate::save_failed::json(&p, |b| intact::write(&path(), b));
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     p
@@ -359,7 +357,7 @@ pub fn load() -> Prefs {
 pub fn save(p: &Prefs) {
     if let Ok(j) = serde_json::to_vec_pretty(p) {
         // Only for you (it holds the ntfy topic of the ETA share).
-        let _ = intact::write(&path(), &j);
+        crate::save_failed::tell(intact::write(&path(), &j));
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS.with(|w| {

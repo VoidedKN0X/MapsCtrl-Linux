@@ -109,6 +109,7 @@ pub fn map_in_front(on: bool) {
     thread_local! { static FRONT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     FRONT.with(|f| f.set(on));
     if on {
+        compass_in_front(true);
         if !denied() {
             start("map");
         }
@@ -118,6 +119,7 @@ pub fn map_in_front(on: bool) {
     glib::timeout_add_seconds_local_once(2, || {
         if !FRONT.with(|f| f.get()) {
             stop("map");
+            compass_in_front(false);
         }
     });
 }
@@ -228,60 +230,143 @@ thread_local! {
 // The compass (iio-sensor-proxy), for standing still and going slowly; while moving the GPS
 // bearing says where you're heading (HeadingGate.kt).
 
+#[derive(Default)]
+struct Compass {
+    /// Who wants it: "map" (turned with it) and "nav".
+    users: BTreeSet<&'static str>,
+    /// The window is in front of you.
+    front: bool,
+    starting: bool,
+    proxy: Option<gio::DBusProxy>,
+    heading: Option<f32>,
+}
+
+impl Compass {
+    /// Behind the app lock, behind another app or minimised nobody sees it turn.
+    fn wanted(&self) -> bool {
+        self.front && !self.users.is_empty()
+    }
+}
+
 thread_local! {
-    static COMPASS: RefCell<(Option<gio::DBusProxy>, Option<f32>, u32)> = const { RefCell::new((None, None, 0)) };
+    static COMPASS: RefCell<Compass> = RefCell::default();
 }
 
 /// The compass heading, while it's on and the phone has one.
 pub fn compass_heading() -> Option<f32> {
-    COMPASS.with(|c| c.borrow().1)
+    COMPASS.with(|c| c.borrow().heading)
 }
 
-/// Asks for compass readings (`on`) or lets go of them; counted, so navigation and the map can both ask.
-pub fn compass(on: bool) {
-    let start = COMPASS.with(|c| {
+/// `user` wants the compass, or no longer does.
+pub fn compass(user: &'static str, on: bool) {
+    COMPASS.with(|c| {
+        let u = &mut c.borrow_mut().users;
+        if on { u.insert(user) } else { u.remove(user) }
+    });
+    compass_update();
+}
+
+fn compass_in_front(on: bool) {
+    COMPASS.with(|c| c.borrow_mut().front = on);
+    compass_update();
+}
+
+/// Claims the compass or lets go of it, as it's wanted now. (Without waiting for the answer to the latter.)
+fn compass_update() {
+    let (start, stop, on) = COMPASS.with(|c| {
         let mut c = c.borrow_mut();
+        let on = c.wanted();
         if on {
-            c.2 += 1;
-            c.2 == 1
+            (!c.starting && c.proxy.is_none(), None, on)
         } else {
-            if c.2 > 0 {
-                c.2 -= 1;
+            // (Coming back it's still the best guess, until the next reading.)
+            if c.users.is_empty() {
+                c.heading = None;
             }
-            if c.2 == 0 {
-                if let Some(p) = c.0.take() {
-                    let _ = p.call_sync("ReleaseCompass", None, gio::DBusCallFlags::NONE, 2000, gio::Cancellable::NONE);
-                }
-                c.1 = None;
-            }
-            false
+            (false, c.proxy.take(), on)
         }
     });
+    if FAKE.with(|f| f.get()) {
+        // In a test with a made-up position nothing is asked of the phone.
+        eprintln!("TEST compass: {on}");
+        return;
+    }
+    if let Some(p) = stop {
+        release(&p);
+    }
     if !start {
         return;
     }
+    COMPASS.with(|c| c.borrow_mut().starting = true);
     glib::MainContext::default().spawn_local(async {
-        let Ok(p) = gio::DBusProxy::for_bus_future(gio::BusType::System, gio::DBusProxyFlags::NONE, None, "net.hadess.SensorProxy", "/net/hadess/SensorProxy/Compass", "net.hadess.SensorProxy.Compass").await else { return };
-        if !p.cached_property("HasCompass").and_then(|v| v.get::<bool>()).unwrap_or(false) {
-            return;
-        }
-        if p.call_future("ClaimCompass", None, gio::DBusCallFlags::NONE, 3000).await.is_err() {
-            return;
-        }
-        p.connect_local("g-properties-changed", false, |args| {
-            let p: gio::DBusProxy = args[0].get().ok()?;
-            let h = p.cached_property("CompassHeading").and_then(|v| v.get::<f64>()).filter(|h| *h >= 0.0).map(|h| h as f32);
-            COMPASS.with(|c| c.borrow_mut().1 = h);
-            emit(Topic::Location);
-            None
-        });
-        COMPASS.with(|c| {
+        let p = claim().await;
+        let late = COMPASS.with(|c| {
             let mut c = c.borrow_mut();
-            if c.2 > 0 {
-                c.0 = Some(p);
+            c.starting = false;
+            if c.wanted() {
+                c.proxy = p;
+                None
             } else {
-                let _ = p.call_sync("ReleaseCompass", None, gio::DBusCallFlags::NONE, 2000, gio::Cancellable::NONE);
+                p
             }
         });
+        if let Some(p) = late {
+            release(&p);
+        }
     });
+}
+
+fn release(p: &gio::DBusProxy) {
+    p.call("ReleaseCompass", None, gio::DBusCallFlags::NONE, 2000, gio::Cancellable::NONE, |_| {});
+}
+
+/// None: this phone has no compass, or it can't be used.
+async fn claim() -> Option<gio::DBusProxy> {
+    let p = gio::DBusProxy::for_bus_future(gio::BusType::System, gio::DBusProxyFlags::NONE, None, "net.hadess.SensorProxy", "/net/hadess/SensorProxy/Compass", "net.hadess.SensorProxy.Compass").await.ok()?;
+    if !p.cached_property("HasCompass").and_then(|v| v.get::<bool>()).unwrap_or(false) {
+        return None;
+    }
+    p.call_future("ClaimCompass", None, gio::DBusCallFlags::NONE, 3000).await.ok()?;
+    p.connect_local("g-properties-changed", false, |args| {
+        let p: gio::DBusProxy = args[0].get().ok()?;
+        let h = p.cached_property("CompassHeading").and_then(|v| v.get::<f64>()).filter(|h| *h >= 0.0).map(|h| h as f32);
+        let on = COMPASS.with(|c| {
+            let mut c = c.borrow_mut();
+            let on = c.wanted();
+            if on {
+                c.heading = h;
+            }
+            on
+        });
+        if on {
+            emit(Topic::Location);
+        }
+        None
+    });
+    Some(p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Compass;
+
+    #[test]
+    fn the_compass_runs_only_for_somebody_who_looks() {
+        let mut c = Compass::default();
+        c.users.insert("map");
+        assert!(!c.wanted());
+        c.front = true;
+        assert!(c.wanted());
+        // Navigation starts and ends meanwhile: the map keeps it; told twice, once is enough to end it.
+        c.users.insert("nav");
+        c.users.insert("map");
+        c.users.remove("nav");
+        assert!(c.wanted());
+        c.users.remove("map");
+        assert!(!c.wanted());
+        c.users.insert("nav");
+        assert!(c.wanted());
+        c.front = false;
+        assert!(!c.wanted());
+    }
 }

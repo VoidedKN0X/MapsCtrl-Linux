@@ -128,6 +128,15 @@ impl Window {
             tell_unreadable(w.widget());
         });
         self.check_saved();
+        let me = self.clone();
+        crate::save_failed::on_failure(move || {
+            let now = me.widget().is_visible() && !(crate::data::lock::enabled() && !crate::data::lock::is_open());
+            if now {
+                me.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            now
+        });
+        crate::save_failed::later();
     }
 
     /// The saved places are encrypted and can't be opened: say so instead of showing the map
