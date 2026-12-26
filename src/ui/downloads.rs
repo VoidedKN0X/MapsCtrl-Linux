@@ -113,6 +113,9 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     stats.set_margin_start(20);
     stats.set_margin_end(20);
     stats.set_homogeneous(true);
+    if widgets::large_text() {
+        stats.set_orientation(gtk::Orientation::Vertical);
+    }
     let map_bytes: u64 = installed.iter().map(|m| m.map_bytes + m.poi_bytes).sum();
     stats.append(&stat(t("Maps"), &crate::fmt::bytes(map_bytes), &p("{n} map on this phone", "{n} maps on this phone", installed.len() as i64, &[])));
     stats.append(&stat(t("Routing data"), &crate::fmt::bytes(segs.iter().map(|s| s.bytes).sum()), &f("{size} free", &[("size", &crate::fmt::bytes(free_space()))])));
@@ -168,7 +171,7 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     c.append(&row);
     if installed.iter().any(|m| !m.imported) {
         let b = gtk::Button::builder().css_classes(["flat"]).halign(gtk::Align::Start).margin_start(16).build();
-        b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
+        b.set_child(Some(&adw::ButtonContent::builder().icon_name("mapsctrl-refresh-symbolic").label(t("Check for updates")).build()));
         crate::ui::fit::button(&b);
         let w = win.clone();
         b.connect_clicked(move |b| {

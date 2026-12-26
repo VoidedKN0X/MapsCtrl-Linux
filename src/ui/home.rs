@@ -479,6 +479,10 @@ fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
     let bar = &h.tabbar;
     bar.set_spacing(2);
     bar.add_css_class("ctrl-tabbar");
+    // Large text: the room goes to the name of the tab.
+    if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 6 / 5) {
+        bar.add_css_class("large");
+    }
     bar.set_halign(gtk::Align::Center);
     bar.set_valign(gtk::Align::End);
     let mut parts: Vec<(&'static str, gtk::Button, gtk::Label)> = vec![];

@@ -47,7 +47,7 @@ pub fn open_you(win: &Window) {
     let installed = crate::data::maps::installed();
     let bytes: u64 = installed.iter().map(|m| m.map_bytes + m.poi_bytes).sum();
     c.append(&lbl(&p("{n} map · {size}", "{n} maps · {size}", installed.len() as i64, &[("size", &crate::fmt::bytes(bytes))]), &["mono", "muted"], 1));
-    c.append(&lbl(t("Offline · search and routing stay on this phone"), &["mono", "muted"], 2));
+    c.append(&lbl(t("Offline · search and routing stay on this phone"), &["mono", "muted"], 3));
     head.append(&c);
     body.append(&head);
     let g = Group::new(Some(t("App")));
@@ -63,7 +63,12 @@ pub fn open_you(win: &Window) {
     }
     let w = win.clone();
     let lic = widgets::button_row(t("Licence"), Some(t("GNU General Public License v3.0")), Some("mapsctrl-gavel-symbolic"), move || crate::ui::open_url(&w, LICENCE_URL));
-    lic.add_suffix(&lbl(t("GPL-3.0"), &["mono", "muted"], 1));
+    // (Its description says it too: no room for both in very large text.)
+    if !widgets::large_text() {
+        let l = lbl(t("GPL-3.0"), &["mono", "muted"], 1);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        lic.add_suffix(&l);
+    }
     g.add(&lic);
     body.append(&g.root);
     let foot = vbox(12);
@@ -75,7 +80,7 @@ pub fn open_you(win: &Window) {
     let badges = lbl(&t("Google-free · Telemetry-free · arm64").to_uppercase(), &["ctrl-label"], 2);
     badges.set_xalign(0.5);
     foot.append(&badges);
-    let ver = lbl(&f("MapsCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))]), &["mono", "muted"], 1);
+    let ver = lbl(&f("MapsCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))]), &["mono", "muted"], if widgets::large_text() { 2 } else { 1 });
     ver.set_xalign(0.5);
     foot.append(&ver);
     body.append(&foot);
@@ -379,6 +384,7 @@ pub fn open_licences(win: &Window) {
         let large = widgets::large_text();
         let sub = value.filter(|_| large).map_or(sub.to_string(), |v| format!("{sub}\n{v}"));
         let r = widgets::button_row(title, Some(&sub), None, move || crate::ui::open_url(&w, url));
+        r.set_subtitle_lines(0);
         if let Some(v) = value.filter(|_| !large) {
             // (Whole: "LGPL-2.1" cut off says nothing. The text beside it wraps.)
             let l = lbl(v, &["mono", "muted"], 1);
