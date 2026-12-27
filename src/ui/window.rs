@@ -79,6 +79,9 @@ impl Window {
     pub fn push(&self, p: &adw::NavigationPage) {
         self.0.nav.push(p);
     }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
     pub fn pop(&self) {
         self.0.nav.pop();
     }
