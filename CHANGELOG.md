@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-27)
+
+Leaving Settings while MapsCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)
+
 ## v1.0.25 (2026-12-27)
 
 - Pages no longer run off the screen with very large text in German and French, buttons show their whole text, and longer descriptions aren't cut off after a few lines. On the page with the licences each licence stands under its description there.
