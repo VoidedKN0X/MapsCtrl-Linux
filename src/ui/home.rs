@@ -662,7 +662,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     bottom.append(&spacer);
     // The buttons on the right sit half-way up the map, but never under what the bottom shows (a
     // place's sheet, the "No maps yet" card) nor over the search pill: they move up to stay whole.
-    let (top_w, right_w, bottom_w) = (top.clone(), right.clone(), bottom.clone());
+    let (top_w, right_w, bottom_w, credits) = (top.clone(), right.clone(), bottom.clone(), sr.clone());
     h.under.connect_get_child_position(move |ov, w| {
         if w != right_w.upcast_ref::<gtk::Widget>() {
             return None;
@@ -673,6 +673,12 @@ fn build_map_overlay(h: &Rc<Home>) {
         let above = top_w.measure(gtk::Orientation::Vertical, width).1;
         let below = bottom_w.measure(gtk::Orientation::Vertical, width).1;
         let y = ((height - rh) / 2).min(height - below - 8 - rh).max(above + 8).max(0);
+        // No room for them above the credit line (the phone held sideways): it ends beside them, not on them.
+        let end = if y + rh > height - below { rw + 8 } else { 20 };
+        if credits.margin_end() != end {
+            let c = credits.clone();
+            glib::idle_add_local_once(move || c.set_margin_end(end));
+        }
         Some(gtk::gdk::Rectangle::new(width - rw, y, rw, rh))
     });
     for w in [top.upcast::<gtk::Widget>(), right.upcast(), bottom.upcast()] {
