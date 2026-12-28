@@ -426,6 +426,7 @@ fn confirm_download(win: &Window, item: &maps::CatalogItem) {
     let ws = prefs::load().with_search_data;
     let total = item.map_bytes.unwrap_or(0) + if ws { item.poi_bytes.unwrap_or(0) } else { 0 };
     let d = adw::AlertDialog::new(Some(&f("Download {name}?", &[("name", &item.name)])), Some(&f("About {size} from download.mapsforge.org. Use Wi-Fi for big maps.", &[("size", &crate::fmt::bytes(total))])));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.add_response("cancel", t("Cancel"));
     d.add_response("ok", t("Download"));
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
