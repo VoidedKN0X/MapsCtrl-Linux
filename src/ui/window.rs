@@ -35,9 +35,10 @@ impl Window {
             .default_width(400)
             .default_height(800)
             .width_request(360)
-            .height_request(294)
+            .height_request(140)
             .build();
         crate::ui::cover::install(&win, &overlay);
+        crate::ui::calm::dialogs(&win);
         // While navigating, recording or downloading, closing the window keeps that going in the background.
         win.connect_close_request(|w| {
             if crate::ui::background::keeps_running() {

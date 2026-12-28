@@ -92,6 +92,7 @@ pub fn show(h: &Rc<Home>) {
     }
     let csc = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).child(&chips).build();
     layer.append(&csc);
+    crate::ui::room::only_with(h.win.widget(), &csc);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&list).build();
     sc.set_margin_top(8);
     layer.append(&sc);

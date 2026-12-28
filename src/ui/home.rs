@@ -81,6 +81,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     under.set_child(Some(map.widget()));
     root.set_child(Some(&under));
     let stack = adw::ViewStack::new();
+    // (Each tab as high as it needs to be, not as the highest of them: with the keyboard open there is little height.)
+    stack.set_vhomogeneous(false);
     let pages = gtk::Stack::new();
     pages.add_css_class("panel-page");
     let home = Rc::new(Home {
