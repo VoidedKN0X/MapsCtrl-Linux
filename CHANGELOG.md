@@ -4,6 +4,14 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-28)
+
+The PIN of the app lock is kept more carefully. When the phone's storage is full or its keyring doesn't take a new PIN, MapsCtrl says so and your old PIN keeps working. Your PIN, saved places and tracks also stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in MapsCtrl.
+
+Held sideways, the credit line of the map no longer runs under the buttons. With large text, long answers and the number and size of your maps are shown whole.
+
+Found by testing on a PC with the phone's system, and checked there: a full storage, the change of keyring service with a saved place and a track, "Forgot PIN?", 100 starts in a row, and all pages at twice the text size, upright and sideways. Checked on a Fairphone 6 with made-up maps: the update from 1.0.26 with an app PIN and a stand-in for the fingerprint reader, a wrong PIN, and changing the PIN. Not tried: a real finger.
+
 ## v1.0.26 (2026-12-27)
 
 Leaving Settings while MapsCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)
