@@ -46,7 +46,7 @@ pub fn open_you(win: &Window) {
     c.append(&lbl(&device_name(), &["you-name"], 2));
     let installed = crate::data::maps::installed();
     let bytes: u64 = installed.iter().map(|m| m.map_bytes + m.poi_bytes).sum();
-    c.append(&lbl(&p("{n} map · {size}", "{n} maps · {size}", installed.len() as i64, &[("size", &crate::fmt::bytes(bytes))]), &["mono", "muted"], 1));
+    c.append(&lbl(&p("{n} map · {size}", "{n} maps · {size}", installed.len() as i64, &[("size", &crate::fmt::bytes(bytes))]), &["mono", "muted"], 2));
     c.append(&lbl(t("Offline · search and routing stay on this phone"), &["mono", "muted"], 3));
     head.append(&c);
     body.append(&head);
