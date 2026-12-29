@@ -152,6 +152,7 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
 
 fn credit(h: &Rc<Home>) -> gtk::Widget {
     let b = gtk::Button::builder().label(t("Timetables: Transitous and its data sources ›")).css_classes(["flat", "caption", "muted"]).halign(gtk::Align::Start).margin_top(6).build();
+    crate::ui::fit::button(&b);
     let w = h.win.clone();
     b.connect_clicked(move |_| crate::ui::open_url(&w, SOURCES_URL));
     b.upcast()

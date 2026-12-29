@@ -650,9 +650,11 @@ fn build_map_overlay(h: &Rc<Home>) {
     bottom.append(&h.place_box);
     // No maps yet.
     h.no_maps.add_css_class("sheet");
-    h.no_maps.append(&crate::ui::widgets::label(t("Offline maps")));
-    h.no_maps.append(&lbl(t("No maps yet"), &["sheet-title"], 1));
-    h.no_maps.append(&lbl(t("Download a country or region to see it here, search it and find routes, all without a connection."), &["muted"], 4));
+    let kind = crate::ui::widgets::label(t("Offline maps"));
+    h.no_maps.append(&kind);
+    h.no_maps.append(&lbl(t("No maps yet"), &["sheet-title"], 2));
+    let why = lbl(t("Download a country or region to see it here, search it and find routes, all without a connection."), &["muted"], 4);
+    h.no_maps.append(&why);
     let hh = h.clone();
     let b = crate::ui::widgets::cta(t("Download maps"), Some("mapsctrl-download-symbolic"), move |_| hh.stack.set_visible_child_name("downloads"));
     b.set_margin_top(10);
@@ -667,11 +669,25 @@ fn build_map_overlay(h: &Rc<Home>) {
     // The buttons on the right sit half-way up the map, but never under what the bottom shows (a
     // place's sheet, the "No maps yet" card) nor over the search pill: they move up to stay whole.
     let (top_w, right_w, bottom_w, credits) = (top.clone(), right.clone(), bottom.clone(), sr.clone());
+    let card = h.no_maps.clone();
     h.under.connect_get_child_position(move |ov, w| {
         if w != right_w.upcast_ref::<gtk::Widget>() {
             return None;
         }
         let (width, height) = (ov.width(), ov.height());
+        // A phone on its side: only the title and the button of the "No maps yet" card, without the scale, the credit and the
+        // buttons of a map that isn't there, or they lie over the search pill and the profile button.
+        let whole = height >= 400;
+        let no_map_line = !whole && card.get_visible();
+        right_w.set_child_visible(!no_map_line);
+        if why.get_visible() != whole || credits.get_visible() == no_map_line {
+            let (a, b, c) = (kind.clone(), why.clone(), credits.clone());
+            glib::idle_add_local_once(move || {
+                a.set_visible(whole);
+                b.set_visible(whole);
+                c.set_visible(!no_map_line);
+            });
+        }
         let rw = right_w.measure(gtk::Orientation::Horizontal, -1).1;
         let rh = right_w.measure(gtk::Orientation::Vertical, rw).1;
         let above = top_w.measure(gtk::Orientation::Vertical, width).1;
