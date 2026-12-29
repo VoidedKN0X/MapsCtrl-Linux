@@ -644,6 +644,8 @@ fn build_map_overlay(h: &Rc<Home>) {
     let credit = lbl(t("© OpenStreetMap contributors"), &["map-credit"], 1);
     credit.set_valign(gtk::Align::End);
     sr.append(&credit);
+    // (In a low window, with the keyboard open, the two would lie over the search button.)
+    crate::ui::room::bar(h.win.widget(), &sr);
     bottom.append(&sr);
     bottom.append(&h.place_box);
     // No maps yet.
