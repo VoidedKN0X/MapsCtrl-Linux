@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-29)
+
+Moving the map no longer counts as a tap: the card of a place you opened stays open, and no other place opens when you let go. Holding on the map leaves a pin with its card; after letting go with a finger it used to disappear. The card also scrolls when you start on one of its texts. Tested with a real touch on a PC with the phone's system, with the map of Liechtenstein, at normal and double text size; on a Fairphone 6 moving the map with an open card, the pin after holding, and the update from 1.0.28 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.
+
 ## v1.0.28 (2026-12-29)
 
 MapsCtrl could close by itself when it was opened in a very low window, as on a phone on its side with the keyboard open. Short messages such as "Saved" stay on one line.

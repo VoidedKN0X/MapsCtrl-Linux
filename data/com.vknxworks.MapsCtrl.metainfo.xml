@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.29" date="2026-12-29">
+      <description>
+        <p>Moving the map no longer counts as a tap: the card of a place you opened stays open, and no other place opens when you let go. Holding on the map leaves a pin with its card; after letting go with a finger it used to disappear. The card also scrolls when you start on one of its texts. Tested with a real touch on a PC with the phone's system, with the map of Liechtenstein, at normal and double text size; on a Fairphone 6 moving the map with an open card, the pin after holding, and the update from 1.0.28 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.29</url>
+    </release>
     <release version="1.0.28" date="2026-12-29">
       <description>
         <p>MapsCtrl could close by itself when it was opened in a very low window, as on a phone on its side with the keyboard open. Short messages such as "Saved" stay on one line.</p>
