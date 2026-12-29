@@ -4,6 +4,14 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-29)
+
+MapsCtrl could close by itself when it was opened in a very low window, as on a phone on its side with the keyboard open. Short messages such as "Saved" stay on one line.
+
+**Better:** Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight; the tab bar, the scale and the credit line of the map step aside meanwhile. On the first start, the note about maps leaves the search and your profile free.
+
+Found by testing on a PC with the phone's system, "Saved" on a Fairphone 6. Checked on the PC: typing in windows as low as the keyboard leaves, at normal and twice the text size, all pages upright and sideways, and 100 starts in a row. Checked on a Fairphone 6 with made-up maps: the update from 1.0.27 with an app PIN and a stand-in for the fingerprint reader, a wrong PIN, and changing the PIN. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.27 (2026-12-28)
 
 The PIN of the app lock is kept more carefully. When the phone's storage is full or its keyring doesn't take a new PIN, MapsCtrl says so and your old PIN keeps working. Your PIN, saved places and tracks also stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in MapsCtrl.
