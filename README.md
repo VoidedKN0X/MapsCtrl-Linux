@@ -108,7 +108,17 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-MapsCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+MapsCtrl has no server of its own and no analytics. It only talks to:
+
+- **download.mapsforge.org**, for the list of maps and the maps and search data you download
+- **brouter.de**, for the routing data you download
+- **elevation-tiles-prod.s3.amazonaws.com**, for the terrain data you download
+- **Transitous** (api.transitous.org), only when you pick Transit: your start, destination and time
+- **your ntfy server**, only with **Share my ETA** on: your destination's name, arrival time and
+  distance left, never your position
+
+Search, navigation and car, moped, bike and foot routes are worked out on the phone. The links on the
+You page and the links you tap open in your browser.
 
 ## Security
 
