@@ -35,7 +35,7 @@ pub fn open_you(win: &Window) {
     head.set_margin_end(20);
     head.set_margin_top(10);
     head.set_margin_bottom(14);
-    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).width_request(68).height_request(68).valign(gtk::Align::Center).build();
+    let tile = gtk::Box::builder().css_classes(["avatar-tile"]).width_request(68).height_request(68).hexpand(false).valign(gtk::Align::Center).build();
     let i = gtk::Image::from_icon_name("mapsctrl-phone-android-symbolic");
     i.set_pixel_size(30);
     i.set_hexpand(true);

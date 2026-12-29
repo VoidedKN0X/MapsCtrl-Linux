@@ -39,6 +39,7 @@ impl Window {
             .build();
         crate::ui::cover::install(&win, &overlay);
         crate::ui::calm::dialogs(&win);
+        crate::ui::inview::pages(&win);
         // While navigating, recording or downloading, closing the window keeps that going in the background.
         win.connect_close_request(|w| {
             if crate::ui::background::keeps_running() {

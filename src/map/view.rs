@@ -81,6 +81,28 @@ impl MapView {
         let root = gtk::Overlay::new();
         root.set_child(Some(&map));
         root.add_overlay(&area);
+        // From the second frame on: GTK ends the app over a drawing in the first frame of a window lower than about 137 px (the
+        // phone on its side with its keyboard and the suggested words open).
+        area.set_visible(false);
+        let a = area.downgrade();
+        root.connect_map(move |root| {
+            let (a, first) = (a.clone(), Cell::new(true));
+            root.add_tick_callback(move |_, _| {
+                if first.replace(false) {
+                    return gtk::glib::ControlFlow::Continue;
+                }
+                if let Some(a) = a.upgrade() {
+                    a.set_visible(true);
+                }
+                gtk::glib::ControlFlow::Break
+            });
+        });
+        let a = area.downgrade();
+        root.connect_unmap(move |_| {
+            if let Some(a) = a.upgrade() {
+                a.set_visible(false);
+            }
+        });
         root.add_css_class("map-view");
         let this = Self(Rc::new(Inner {
             map,
