@@ -52,7 +52,7 @@ Everything MapsCtrl for Android does, on a Linux phone:
 - **Over-speed alert** (beep through feedbackd and a spoken warning; on a moped never above 25 km/h).
 - **Share your ETA with ntfy** while navigating (never your position), with a test message.
 - **App lock**: app PIN of 6 to 12 digits, fingerprint through fprintd, lock-again timer, and "Forgot
-  PIN?" that resets after your fingerprint confirms (deletes saved places, tracks and recent searches).
+  PIN?" that asks for the phone's own password first (deletes saved places, tracks and recent searches).
 - **Back up and restore settings** to a JSON file, showing what changes first, never weakening privacy.
 - **Opens `geo:` links** from other apps; **go to coordinates**; a voice test.
 - **English, Dutch, French and German.** Your position comes from GeoClue and stays on the phone.
