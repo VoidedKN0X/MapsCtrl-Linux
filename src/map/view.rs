@@ -140,11 +140,13 @@ impl MapView {
                 }
             }
         });
-        // Taps and long presses.
+        // Taps and long presses. (Letting go after moving the map or holding is no tap.)
+        let no_tap = Rc::new(std::cell::Cell::new(false));
         let click = gtk::GestureClick::new();
         let weak = Rc::downgrade(&this.0);
+        let no = no_tap.clone();
         click.connect_released(move |g, n, x, y| {
-            if n != 1 {
+            if n != 1 || no.get() {
                 return;
             }
             let Some(i) = weak.upgrade() else { return };
@@ -159,7 +161,9 @@ impl MapView {
         this.0.map.add_controller(click);
         let long = gtk::GestureLongPress::new();
         let weak = Rc::downgrade(&this.0);
+        let no = no_tap.clone();
         long.connect_pressed(move |_, x, y| {
+            no.set(true);
             let Some(i) = weak.upgrade() else { return };
             let v = MapView(i);
             let p = v.at(x, y);
@@ -173,8 +177,11 @@ impl MapView {
         let drag = gtk::GestureDrag::new();
         drag.set_propagation_phase(gtk::PropagationPhase::Capture);
         let weak = Rc::downgrade(&this.0);
+        let no = no_tap.clone();
+        drag.connect_drag_begin(move |_, _, _| no.set(false));
         drag.connect_drag_update(move |_, dx, dy| {
             if dx.hypot(dy) > 12.0 {
+                no_tap.set(true);
                 if let Some(i) = weak.upgrade() {
                     let f_now = i.on_user_pan.borrow().clone();
                     if let Some(f) = f_now {

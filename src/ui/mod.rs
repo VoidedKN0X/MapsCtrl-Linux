@@ -22,6 +22,7 @@ pub mod search_ui;
 pub mod settings;
 pub mod sheet;
 pub mod transit_ui;
+pub mod touchtext;
 pub mod widgets;
 pub mod window;
 

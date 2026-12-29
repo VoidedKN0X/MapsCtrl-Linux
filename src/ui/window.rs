@@ -60,6 +60,7 @@ impl Window {
         });
         // Closed screens are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
+        crate::ui::touchtext::install(&win);
         let this = Self(Rc::new(Inner { win, nav, toasts, overlay }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
