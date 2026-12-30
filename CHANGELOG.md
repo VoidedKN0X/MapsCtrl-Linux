@@ -4,6 +4,10 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.33 (2026-12-30)
+
+"Forgot PIN?" now deletes only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your saved places and tracks were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. On a narrow window with larger text, the map's credit, the tile for routing data and the line on your profile page show their whole text. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.32 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and every page in German and French on a window 360 px wide.
+
 ## v1.0.32 (2026-12-30)
 
 With large text, the grey hint in an empty field stays whole: its letters get smaller or its text is shorter; before, its end was cut off. On the map, the words in the search field and the credit below stay whole too, and so do the title of a page and the name of the open tab. Sizes under 1000 bytes are written in your language. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.31 with a PIN, PIN changed, after a restart the old one is refused and the new one opens, and the map and the downloads page opened. On a PC with the phone's system: every page in German and French at twice the text size, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.
