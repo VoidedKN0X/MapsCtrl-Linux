@@ -144,6 +144,17 @@ impl Pad {
         self.message.set_label(text);
         if error { self.message.add_css_class("error-text") } else { self.message.remove_css_class("error-text") }
     }
+    /// Back to where the text is: on its side the page is longer than the window, and who had scrolled down to the last digits
+    /// saw neither the dots nor "Wrong PIN". (Once after a try and at a new step, never from the countdown: the page would go
+    /// up every second.)
+    fn to_top(&self) {
+        if let Some(v) = self.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+            v.set_scroll_to_focus(false);
+            if let Some(a) = v.vadjustment() {
+                a.set_value(0.0);
+            }
+        }
+    }
     fn shake(&self) {
         let w = self.dots.clone();
         let start = glib::monotonic_time();
@@ -435,6 +446,7 @@ pub fn lock_screen(win: &Window) {
                     let left = lock::lockout_remaining();
                     p.set_message(&if left > 0 { lockout_text(left) } else { refused(r).into() }, true);
                     p.shake();
+                    p.to_top();
                 }
             });
         })
@@ -523,6 +535,7 @@ async fn owner_agrees(win: &Window, pad: &Pad) -> bool {
     }
     if !yes {
         pad.set_message(t("Couldn't confirm it's you. Nothing was deleted."), true);
+        pad.to_top();
     }
     yes
 }
@@ -675,6 +688,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             p.show_dots(0);
             p.show_confirm(false);
             p.shake();
+            p.to_top();
         })
     };
     let next: Rc<dyn Fn()> = {
@@ -753,6 +767,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         } else {
                             step.set(1);
                             p.set_message(&message(), false);
+                            p.to_top();
                         }
                     });
                 }
@@ -767,6 +782,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     p.show_confirm(false);
                     step.set(2);
                     p.set_message(&message(), false);
+                    p.to_top();
                 }
                 _ => {
                     if pin != *first.borrow() {
