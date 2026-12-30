@@ -134,6 +134,11 @@ impl Window {
             tell_unreadable(w.widget());
         });
         self.check_saved();
+        // The keyring's question can be up for minutes, and nothing can be saved before the saved places were read.
+        if !crate::saved::ready() {
+            let w = self.clone();
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(1), move || w.say_saved());
+        }
         let me = self.clone();
         crate::save_failed::on_failure(move || {
             let now = me.widget().is_visible() && !(crate::data::lock::enabled() && !crate::data::lock::is_open());
@@ -148,11 +153,20 @@ impl Window {
     /// The saved places are encrypted and can't be opened: say so instead of showing the map
     /// (AppRoot.kt, UnreadableSaved), offer to try again, and only start empty when asked to.
     fn check_saved(&self) {
+        // (Nearly always they are read at once: nothing shows for that.)
+        if crate::saved::ready() {
+            self.say_saved();
+        }
+    }
+
+    fn say_saved(&self) {
         use crate::i18n::t;
         // "silent": the keyring doesn't answer, so nothing is known about them (and there is no "Start empty").
-        let silent = crate::saved::silent();
-        let want = crate::saved::unreadable().then_some(if silent { "silent" } else { "unreadable" });
-        let shown = ["silent", "unreadable"].into_iter().find(|t| self.0.nav.find_page(t).is_some());
+        // "asked": it hasn't answered yet.
+        let asked = !crate::saved::ready();
+        let silent = asked || crate::saved::silent();
+        let want = silent.then_some(if asked { "asked" } else { "silent" }).or(crate::saved::unreadable().then_some("unreadable"));
+        let shown = ["asked", "silent", "unreadable"].into_iter().find(|t| self.0.nav.find_page(t).is_some());
         if want == shown {
             return;
         }
@@ -176,6 +190,8 @@ impl Window {
                 crate::ui::widgets::confirm(&w, t("Start with nothing saved?"), Some(t("Only do this if trying again doesn't help. The saved places and tracks that can't be opened are kept aside on this phone, not deleted, but MapsCtrl won't show them. Your maps and settings are not affected.")), t("Start empty"), true, crate::saved::start_empty);
             });
             empty.set_visible(!silent);
+            // (Its password question is up.)
+            retry.set_visible(!asked);
             b.append(&empty);
             s.set_child(Some(&b));
             let page = adw::NavigationPage::builder().title("MapsCtrl").tag(tag).can_pop(false).child(&s).build();

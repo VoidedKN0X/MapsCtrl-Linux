@@ -305,6 +305,12 @@ fn write() -> bool {
 
 /// One change, written straight away (off the main thread).
 fn change(f: impl FnOnce(&mut SavedFile)) {
+    // (The page over the map says that the keyring is waited for; a change that got through before it is said too.)
+    if !ready() || unreadable() {
+        NOT_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
+        emit(Topic::Saved);
+        return;
+    }
     let ok = with(|s| {
         if s.unreadable || !s.ready {
             return false;

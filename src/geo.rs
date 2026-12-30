@@ -164,7 +164,8 @@ fn geo_q(uri: &str) -> String {
 }
 
 fn parse_geo_uri(uri: &str) -> Option<LatLon> {
-    let body = before(before(after(uri, ":"), '?'), ';');
+    // (A link opened by another app comes through GIO, which makes "geo:///50.8,4.3" of it.)
+    let body = before(before(after(uri, ":").trim_start_matches('/'), '?'), ';');
     let parts: Vec<&str> = body.split(',').collect();
     if parts.len() < 2 {
         let q = geo_q(uri);
@@ -361,6 +362,7 @@ mod tests {
         let p = parse_coordinates("4.3528E, 50.8466N").unwrap();
         assert!((p.lat - 50.8466).abs() < 1e-9);
         assert!(parse_coordinates("geo:50.8466,4.3528?z=15").is_some());
+        assert_eq!(parse_coordinates("geo:///50.8466,4.3528?z=15"), parse_coordinates("geo:50.8466,4.3528"));
         assert!(parse_coordinates("geo:0,0?q=50.8,4.3(Gent)").is_some());
         assert!(parse_coordinates("hello").is_none());
         assert!(parse_coordinates("12 34").is_some());

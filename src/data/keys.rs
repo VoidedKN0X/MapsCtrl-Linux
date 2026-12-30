@@ -7,8 +7,8 @@
 
 use super::guard::{self, Secret};
 use std::collections::HashMap;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 use aes_gcm::aead::{Aead, KeyInit};
 use base64::Engine;
@@ -24,20 +24,27 @@ fn label(kind: &str) -> String {
     format!("MapsCtrl {kind}")
 }
 
-/// The keyring, unlocked; None when it can't be opened within 15 s (no Secret Service, an unlock
-/// prompt nobody answers), so nothing waits on it for ever.
-/// Somebody is waiting for the answer in front of the screen: a keyring that says nothing (a prompt
-/// nobody sees, a stuck service) is given up on after this.
-const WAIT: Duration = Duration::from_secs(15);
+/// When a request has to give up. Every step of one has its own limit in guard.rs (15 s for an answer, two minutes
+/// for the question about the keyring's password, so there is time to type it), and other threads need no more than
+/// that (None). The window's own thread stands still meanwhile: never longer than 15 s.
+fn limit() -> Option<Instant> {
+    (std::thread::current().name() == Some("main")).then(|| Instant::now() + Duration::from_secs(15))
+}
 
 /// One keyring request (guard.rs's one function), from any thread (the GTK main thread or a Tokio
 /// worker): on a thread and runtime of its own, as the shared one may have every worker waiting on
-/// the keyring. Err: it didn't answer or refused, or not in time; then nothing is known about the item.
-fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+/// the keyring. Err: it didn't answer or refused, or not in time (`until`); then nothing is known about the item.
+fn ask(until: Option<Instant>, kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
     std::thread::scope(|s| {
         s.spawn(|| {
             let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
-            rt.block_on(async { tokio::time::timeout(WAIT, guard::keyring(crate::app_id(), kind, what)).await.map_err(|_| ())? })
+            let fut = guard::keyring(crate::app_id(), kind, what);
+            rt.block_on(async {
+                match until {
+                    Some(t) => tokio::time::timeout(t.saturating_duration_since(Instant::now()), fut).await.map_err(|_| ())?,
+                    None => fut.await,
+                }
+            })
         })
         .join()
         .unwrap_or(Err(()))
@@ -46,16 +53,38 @@ fn ask(kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
 
 static GETTING: Mutex<()> = Mutex::new(());
 
+/// The turn for a lookup. Another one may have it as long as the keyring's question is up. None: not in time.
+fn turn(until: Option<Instant>) -> Option<MutexGuard<'static, ()>> {
+    let Some(t) = until else { return Some(GETTING.lock().unwrap_or_else(|e| e.into_inner())) };
+    loop {
+        match GETTING.try_lock() {
+            Ok(g) => return Some(g),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(TryLockError::WouldBlock) if Instant::now() >= t => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
+}
+
+fn cached(kind: &str) -> Option<[u8; 32]> {
+    CACHE.lock().ok()?.as_ref()?.get(kind).copied()
+}
+
 /// The key `kind`, made (and stored) the first time when `create`. Ok(None): the keyring answered
 /// and has none (or one that isn't a key). Err: it didn't answer; never taken for "none yet", as a
 /// new key would take the place of the one in use.
 pub fn get(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
-    // One lookup at a time: two callers at once must not each make (and store) a key.
-    let _one_at_a_time = GETTING.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(k) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied())) {
+    if let Some(k) = cached(kind) {
         return Ok(Some(k));
     }
-    let key = get_or_make(create, |what| ask(kind, what), &label(kind))?;
+    // One lookup at a time: two callers at once must not each make (and store) a key.
+    let until = limit();
+    let _one_at_a_time = turn(until).ok_or(())?;
+    // (Found by the one before, perhaps.)
+    if let Some(k) = cached(kind) {
+        return Ok(Some(k));
+    }
+    let key = get_or_make(create, |what| ask(until, kind, what), &label(kind))?;
     if let (Some(k), Ok(mut c)) = (key, CACHE.lock()) {
         c.get_or_insert_with(HashMap::new).insert(kind, k);
     }
@@ -87,7 +116,7 @@ pub fn delete(kind: &'static str) {
             m.remove(kind);
         }
     }
-    let _ = ask(kind, Secret::Delete);
+    let _ = ask(limit(), kind, Secret::Delete);
 }
 
 /// AES-256-GCM with a random 12-byte nonce in front.
@@ -163,5 +192,16 @@ mod tests {
         assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Ok(Some(made)));
         let k = Fake { item: RefCell::new(None), up: RefCell::new(vec![true, true, false]) };
         assert_eq!(get_or_make(true, |w| k.ask(w), "x"), Err(()));
+    }
+
+    #[test]
+    fn the_window_waits_for_its_turn_only_so_long() {
+        let held = GETTING.lock().unwrap_or_else(|e| e.into_inner());
+        let t = Instant::now();
+        assert!(turn(Some(t + Duration::from_millis(200))).is_none());
+        assert!(t.elapsed() < Duration::from_secs(2));
+        drop(held);
+        assert!(turn(Some(Instant::now() + Duration::from_secs(5))).is_some());
+        assert!(turn(None).is_some());
     }
 }
