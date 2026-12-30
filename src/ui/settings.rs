@@ -193,6 +193,7 @@ fn ntfy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
     });
     g.add(&sw);
     let server = adw::EntryRow::builder().title(t("Server")).text(&s.ntfy_server).input_purpose(gtk::InputPurpose::Url).build();
+    crate::ui::hint::fits(&server);
     server.set_tooltip_text(Some(t("https://ntfy.example.org")));
     let sw2 = sw.clone();
     server.connect_changed(move |e| {
@@ -206,6 +207,7 @@ fn ntfy_group(win: &Window, c: &gtk::Box, s: &prefs::Prefs) {
     });
     g.add(&server);
     let topic = adw::EntryRow::builder().title(t("Topic")).text(&s.ntfy_topic).build();
+    crate::ui::hint::fits(&topic);
     let sw2 = sw.clone();
     topic.connect_changed(move |e| {
         let v = e.text().trim().to_string();

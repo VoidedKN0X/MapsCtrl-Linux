@@ -60,6 +60,9 @@ pub fn date_time(ms: i64) -> String {
 }
 
 pub fn bytes(n: u64) -> String {
+    if n < 1000 {
+        return crate::i18n::p("{n} byte", "{n} bytes", n as i64, &[]); // (GLib says this in the phone's language only.)
+    }
     // (GLib writes the decimal sign of the phone's language; MapsCtrl may be set to another one.)
     let s = gtk::glib::format_size(n);
     if crate::i18n::language() == "en" { s.replace(',', ".") } else { s.replace('.', ",") }

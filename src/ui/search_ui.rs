@@ -51,7 +51,9 @@ pub fn show(h: &Rc<Home>) {
     top.set_margin_bottom(12);
     let hh = h.clone();
     top.append(&square("go-previous-symbolic", t("Back"), move || home::close_search(&hh)));
-    let entry = gtk::SearchEntry::builder().placeholder_text(t("Search places, addresses, coordinates")).hexpand(true).text(h.query.borrow().as_str()).build();
+    let entry = gtk::SearchEntry::builder().placeholder_text(t("Place, address, coordinates")).hexpand(true).text(h.query.borrow().as_str()).build();
+    entry.update_property(&[gtk::accessible::Property::Label(t("Search places, addresses, coordinates"))]);
+    crate::ui::hint::fits(&entry);
     top.append(&entry);
     layer.append(&top);
     let list = vbox(0);

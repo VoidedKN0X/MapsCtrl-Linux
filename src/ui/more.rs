@@ -51,6 +51,7 @@ fn goto(win: &Window) {
     let d = adw::AlertDialog::new(Some(t("Go to coordinates")), None);
     let b = vbox(6);
     let e = gtk::Entry::builder().placeholder_text(t("50.8466, 4.3528")).activates_default(true).build();
+    crate::ui::hint::fits(&e);
     let help = crate::ui::lbl(t("For example 50.8466, 4.3528 or 50°50'48\"N 4°21'10\"E"), &["caption", "muted"], 3);
     b.append(&e);
     b.append(&help);

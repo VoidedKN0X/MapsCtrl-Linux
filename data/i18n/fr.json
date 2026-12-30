@@ -1,4 +1,6 @@
 {
+"{n} bytes": "{n} octets",
+"{n} byte": "{n} octet",
 "50.8466, 4.3528": "50.8466, 4.3528",
 "< 1 min": "< 1 min",
 "A beep and a spoken warning while navigating when you go faster than the speed limit. On a moped the limit is never more than 25 km/h. Only where the map knows the limit": "Un bip et un avertissement vocal pendant la navigation quand vous dépassez la limitation de vitesse. En cyclomoteur, la limite n'est jamais supérieure à 25 km/h. Uniquement là où la carte connaît la limite",
@@ -287,8 +289,10 @@
 "Save settings to a file": "Enregistrer les paramètres dans un fichier",
 "Saved": "Enregistré",
 "Saved place": "Lieu enregistré",
+"Place or coordinates": "Lieu ou coordonnées",
 "Search a place or type coordinates": "Rechercher un lieu ou saisir des coordonnées",
 "Search data": "Données de recherche",
+"Place, address, coordinates": "Lieu, adresse, coordonnées",
 "Search places, addresses, coordinates": "Rechercher lieux, adresses, coordonnées",
 "Search works offline with the search data that comes with each map. Download a map in Downloads, with \"Search data\" on. Coordinates work without it.": "La recherche fonctionne hors ligne avec les données de recherche fournies avec chaque carte. Téléchargez une carte dans Téléchargements, avec « Données de recherche » activé. Les coordonnées fonctionnent sans.",
 "Send a test message": "Envoyer un message de test",

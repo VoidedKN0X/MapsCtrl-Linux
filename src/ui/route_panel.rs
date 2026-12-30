@@ -443,7 +443,9 @@ fn start_sheet(h: &Rc<Home>, for_start: bool) {
         }
         crate::bus::emit(crate::bus::Topic::Plan);
     }));
-    let entry = gtk::SearchEntry::builder().placeholder_text(t("Search a place or type coordinates")).margin_top(10).build();
+    let entry = gtk::SearchEntry::builder().placeholder_text(t("Place or coordinates")).margin_top(10).build();
+    entry.update_property(&[gtk::accessible::Property::Label(t("Search a place or type coordinates"))]);
+    crate::ui::hint::fits(&entry);
     body.append(&entry);
     let list = vbox(0);
     body.append(&list);

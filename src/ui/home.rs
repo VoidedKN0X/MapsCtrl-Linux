@@ -506,6 +506,7 @@ fn tab_bar(h: &Rc<Home>, tabs: &[(&'static str, &'static str, &'static str)]) {
         let img = gtk::Image::from_icon_name(icon_name);
         img.set_pixel_size(20);
         let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        crate::ui::widgets::tab_fits(bar, &label);
         let inner = hbox(8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -589,7 +590,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     let pill = gtk::Button::builder().css_classes(["search-pill"]).build();
     let pr = hbox(12);
     pr.append(&gtk::Image::from_icon_name("system-search-symbolic"));
-    pr.append(&lbl(t("Search places, addresses, coordinates"), &[], 1));
+    pr.append(&lbl(t("Place, address, coordinates"), &[], if crate::ui::widgets::large_text() { 2 } else { 1 }));
     pill.set_child(Some(&pr));
     let hh = h.clone();
     pill.connect_clicked(move |_| open_search(&hh, ""));
@@ -655,7 +656,7 @@ fn build_map_overlay(h: &Rc<Home>) {
     h.scale_bar.set_halign(gtk::Align::Start);
     scale.append(&h.scale_bar);
     sr.append(&scale);
-    let credit = lbl(t("© OpenStreetMap contributors"), &["map-credit"], 1);
+    let credit = lbl(t("© OpenStreetMap contributors"), &["map-credit"], if crate::ui::widgets::large_text() { 2 } else { 1 });
     credit.set_valign(gtk::Align::End);
     sr.append(&credit);
     // (In a low window, with the keyboard open, the two would lie over the search button.)

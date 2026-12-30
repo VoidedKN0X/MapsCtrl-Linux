@@ -1,4 +1,6 @@
 {
+"{n} bytes": "{n} bytes",
+"{n} byte": "{n} byte",
 "50.8466, 4.3528": "50.8466, 4.3528",
 "< 1 min": "< 1 min",
 "A beep and a spoken warning while navigating when you go faster than the speed limit. On a moped the limit is never more than 25 km/h. Only where the map knows the limit": "Een piep en een gesproken waarschuwing tijdens het navigeren als je sneller rijdt dan de snelheidslimiet. Op een bromfiets is de limiet nooit meer dan 25 km/h. Alleen waar de kaart de limiet kent",
@@ -287,8 +289,10 @@
 "Save settings to a file": "Instellingen in een bestand bewaren",
 "Saved": "Bewaard",
 "Saved place": "Bewaarde plaats",
+"Place or coordinates": "Plaats of coördinaten",
 "Search a place or type coordinates": "Zoek een plaats of typ coördinaten",
 "Search data": "Zoekgegevens",
+"Place, address, coordinates": "Plaats, adres, coördinaten",
 "Search places, addresses, coordinates": "Zoek plaatsen, adressen, coördinaten",
 "Search works offline with the search data that comes with each map. Download a map in Downloads, with \"Search data\" on. Coordinates work without it.": "Zoeken werkt offline met de zoekgegevens die bij elke kaart horen. Download een kaart in Downloads, met \"Zoekgegevens\" aan. Coördinaten werken ook zonder.",
 "Send a test message": "Stuur een testbericht",

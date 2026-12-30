@@ -25,6 +25,7 @@ pub mod sheet;
 mod title_slot;
 pub mod transit_ui;
 pub mod touchtext;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 
