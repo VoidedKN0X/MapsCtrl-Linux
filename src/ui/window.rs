@@ -149,10 +149,22 @@ impl Window {
     /// (AppRoot.kt, UnreadableSaved), offer to try again, and only start empty when asked to.
     fn check_saved(&self) {
         use crate::i18n::t;
-        let shown = self.0.nav.find_page("unreadable").is_some();
-        let unreadable = crate::saved::unreadable();
-        if unreadable && !shown {
-            let s = adw::StatusPage::builder().icon_name("mapsctrl-lock-symbolic").title(t("Can't open your saved places")).description(t("Your saved places and tracks are stored encrypted on this phone, and the key that opens them is missing from the phone's keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.")).vexpand(true).build();
+        // "silent": the keyring doesn't answer, so nothing is known about them (and there is no "Start empty").
+        let silent = crate::saved::silent();
+        let want = crate::saved::unreadable().then_some(if silent { "silent" } else { "unreadable" });
+        let shown = ["silent", "unreadable"].into_iter().find(|t| self.0.nav.find_page(t).is_some());
+        if want == shown {
+            return;
+        }
+        if shown.is_some() {
+            self.0.nav.pop_to_tag("home");
+        }
+        if let Some(tag) = want {
+            let s = adw::StatusPage::builder().icon_name("mapsctrl-lock-symbolic").title(if silent { t("Waiting for the keyring") } else { t("Can't open your saved places") }).description(if silent {
+                t("This phone's keyring isn't answering, and it keeps the key to your saved places and tracks. Nothing is lost: MapsCtrl goes on by itself when the keyring answers.")
+            } else {
+                t("Your saved places and tracks are stored encrypted on this phone, and the key that opens them is missing from the phone's keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.")
+            }).vexpand(true).build();
             let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
             b.set_halign(gtk::Align::Center);
             let retry = gtk::Button::builder().label(t("Try again")).css_classes(["pill", "suggested-action"]).build();
@@ -163,12 +175,11 @@ impl Window {
             empty.connect_clicked(move |_| {
                 crate::ui::widgets::confirm(&w, t("Start with nothing saved?"), Some(t("Only do this if trying again doesn't help. The saved places and tracks that can't be opened are kept aside on this phone, not deleted, but MapsCtrl won't show them. Your maps and settings are not affected.")), t("Start empty"), true, crate::saved::start_empty);
             });
+            empty.set_visible(!silent);
             b.append(&empty);
             s.set_child(Some(&b));
-            let page = adw::NavigationPage::builder().title("MapsCtrl").tag("unreadable").can_pop(false).child(&s).build();
+            let page = adw::NavigationPage::builder().title("MapsCtrl").tag(tag).can_pop(false).child(&s).build();
             self.0.nav.push(&page);
-        } else if !unreadable && shown {
-            self.0.nav.pop_to_tag("home");
         }
     }
 }

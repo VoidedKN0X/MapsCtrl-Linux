@@ -103,6 +103,8 @@ struct State {
     data: SavedFile,
     ready: bool,
     unreadable: bool,
+    /// [unreadable] only because the keyring didn't answer: nothing is known about the file then.
+    silent: bool,
     recent_pending: bool,
 }
 
@@ -126,12 +128,22 @@ fn is_sealed(b: &[u8]) -> bool {
     b.starts_with(MAGIC)
 }
 
-fn plain_of(b: &[u8]) -> Option<Vec<u8>> {
+/// Why the saved file doesn't open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shut {
+    /// The keyring didn't answer: it may open in a moment.
+    Silent,
+    /// The keyring has no key for it, or one that doesn't fit, or it can't be read.
+    Unreadable,
+}
+
+/// What [b] holds; [key] is what the keyring says about the key to it.
+fn plain_of(b: &[u8], key: &Result<Option<[u8; 32]>, ()>) -> Result<Vec<u8>, Shut> {
     if !is_sealed(b) {
-        return Some(b.to_vec());
+        return Ok(b.to_vec());
     }
-    let key = keys::get(keys::DATA, false).ok().flatten()?;
-    keys::open(&key, &b[MAGIC.len()..])
+    let key = key.map_err(|_| Shut::Silent)?.ok_or(Shut::Unreadable)?;
+    keys::open(&key, &b[MAGIC.len()..]).ok_or(Shut::Unreadable)
 }
 
 fn decode(b: &[u8]) -> Option<SavedFile> {
@@ -160,23 +172,25 @@ fn sealed_or_plain(plain: Vec<u8>) -> Vec<u8> {
     }
 }
 
-/// Reads the file. None: it's encrypted and can't be opened (left untouched).
-fn load() -> Option<SavedFile> {
+/// Reads the file. Err: it's encrypted and can't be opened (left untouched).
+fn load() -> Result<SavedFile, Shut> {
+    let sealed = [file(), tmp()].iter().any(|f| std::fs::read(f).is_ok_and(|b| is_sealed(&b)));
+    let key = if sealed { keys::get(keys::DATA, false) } else { Ok(None) };
     if !file().exists() && tmp().exists() {
         if let Ok(b) = std::fs::read(tmp()) {
-            if plain_of(&b).and_then(|p| decode(&p)).is_some() {
+            if plain_of(&b, &key).ok().and_then(|p| decode(&p)).is_some() {
                 let _ = std::fs::rename(tmp(), file());
             }
         }
     }
     // (There, but it can't be read: never taken for "nothing saved".)
-    let Some(bytes) = intact::bytes(&file()).ok()? else { return Some(SavedFile::default()) };
+    let Some(bytes) = intact::bytes(&file()).map_err(|_| Shut::Unreadable)? else { return Ok(SavedFile::default()) };
     let sealed = is_sealed(&bytes);
-    let plain = plain_of(&bytes)?;
+    let plain = plain_of(&bytes, &key)?;
     // What can't be read costs only itself, and a copy of the whole file is kept.
     let (data, state) = intact::parse::<SavedFile>(&file(), &plain);
     match state {
-        intact::State::Untouchable => return None,
+        intact::State::Untouchable => return Err(Shut::Unreadable),
         intact::State::Damaged => {
             let _ = intact::write(&file(), &sealed_or_plain(serde_json::to_vec(&data).unwrap_or_default()));
         }
@@ -185,30 +199,63 @@ fn load() -> Option<SavedFile> {
         }
         _ => {}
     }
-    Some(data)
+    Ok(data)
 }
 
 /// Opens the saved file (blocking: the keyring). Call once at start, off the main thread.
 pub fn open() {
+    let read = |s: &State| s.ready && !s.unreadable;
+    if with(|s| read(s)) {
+        return;
+    }
     let loaded = load();
     with(|s| {
-        s.unreadable = loaded.is_none();
-        if let Some(d) = loaded {
+        // (Read by "Try again" meanwhile.)
+        if read(s) {
+            return;
+        }
+        s.unreadable = loaded.is_err();
+        s.silent = matches!(loaded, Err(Shut::Silent));
+        if let Ok(d) = loaded {
             s.data = d;
         }
         s.ready = true;
     });
     emit(Topic::Saved);
+    if silent() {
+        again();
+    }
 }
 
-/// Tries again after the file couldn't be opened.
+/// The keyring didn't answer: the file is read as soon as it does (its password question isn't shown again for that,
+/// see guard.rs).
+fn again() {
+    static AGAIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if AGAIN.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let mut wait = 3;
+        while silent() {
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            if silent() {
+                open();
+            }
+            wait = (wait * 2).min(30);
+        }
+        AGAIN.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+}
+
+/// Tries again after the file couldn't be opened. The keyring may show its password question again.
 pub fn retry() {
+    crate::data::guard::ask_again();
     crate::rt::rt().spawn_blocking(open);
 }
 
 /// Gives up on a file that can't be opened: it's set aside, not deleted, and the lists start empty.
 pub fn start_empty() {
-    if !unreadable() {
+    if !unreadable() || silent() {
         return;
     }
     set_aside(&file());
@@ -282,6 +329,10 @@ pub fn ready() -> bool {
 }
 pub fn unreadable() -> bool {
     with(|s| s.unreadable)
+}
+/// [unreadable] only because the keyring doesn't answer.
+pub fn silent() -> bool {
+    with(|s| s.unreadable && s.silent)
 }
 pub fn places() -> Vec<SavedPlace> {
     with(|s| s.data.places.clone())
@@ -431,4 +482,22 @@ pub fn export_gpx(places: &[SavedPlace], tracks: &[SavedTrack]) -> String {
         tracks: tracks.iter().map(|t| gpx::Track { name: t.name.clone(), segments: t.segments.clone(), times: t.times.clone(), elevations: t.elevations.clone() }).collect(),
     };
     gpx::write(&data, "MapsCtrl")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_silent_keyring_says_nothing_about_the_file() {
+        let k = [7u8; 32];
+        let sealed = [MAGIC, &keys::seal(&k, b"{}")].concat();
+        assert_eq!(plain_of(&sealed, &Err(())), Err(Shut::Silent));
+        // It answers: there is no key, or one that doesn't fit, or the right one.
+        assert_eq!(plain_of(&sealed, &Ok(None)), Err(Shut::Unreadable));
+        assert_eq!(plain_of(&sealed, &Ok(Some([8; 32]))), Err(Shut::Unreadable));
+        assert_eq!(plain_of(&sealed, &Ok(Some(k))).unwrap(), b"{}");
+        // What isn't encrypted needs no key.
+        assert_eq!(plain_of(b"{}", &Err(())).unwrap(), b"{}");
+    }
 }

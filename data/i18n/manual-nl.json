@@ -75,6 +75,7 @@
 "Delete and reset": "Wissen en resetten",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
 "Something went wrong": "Er ging iets mis",
+"This phone's keyring isn't answering, and it keeps the key to your saved places and tracks. Nothing is lost: MapsCtrl goes on by itself when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel van je bewaarde plaatsen en tracks. Er is niets verloren: MapsCtrl gaat vanzelf verder als de sleutelbos antwoordt.",
 "Waiting for the keyring": "Wachten op de sleutelbos",
 "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and MapsCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en MapsCtrl gaat vanzelf verder zodra die antwoordt.",
 "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
