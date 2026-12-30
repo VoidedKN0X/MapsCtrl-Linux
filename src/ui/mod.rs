@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod background;
+pub mod finger;
 pub mod fit;
 pub mod chart;
 pub mod downloads;
@@ -21,6 +22,7 @@ pub mod saved_tab;
 pub mod search_ui;
 pub mod settings;
 pub mod sheet;
+mod title_slot;
 pub mod transit_ui;
 pub mod touchtext;
 pub mod widgets;
@@ -48,6 +50,88 @@ pub fn lbl(text: &str, css: &[&str], lines: i32) -> gtk::Label {
         l.add_css_class(c);
     }
     l
+}
+
+/// A big number that is never cut: smaller letters when it is wider than the window without `beside` (margins, and what
+/// stands next to it). At once, not only when it shows: these pages are made anew with every position.
+pub fn whole(win: &window::Window, text: &str, css: &[&str], beside: i32) -> gtk::Label {
+    fn fit(l: &gtk::Label, room: i32) {
+        l.set_attributes(None);
+        let mut scale = 1.0;
+        for _ in 0..3 {
+            let width = l.measure(gtk::Orientation::Horizontal, -1).0;
+            if room <= 0 || width <= room {
+                break;
+            }
+            // (Not in one go: the space between the letters doesn't get smaller with them.)
+            scale *= room as f64 / width as f64 * 0.98;
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(scale));
+            l.set_attributes(Some(&small));
+        }
+    }
+    let l = gtk::Label::builder().label(text).xalign(0.0).css_classes(css.to_vec()).build();
+    fit(&l, panel_width(win) - beside);
+    let win = win.clone();
+    fit::when_sized(&l, move |l, _| fit(l, panel_width(&win) - beside));
+    l
+}
+
+/// The phone lies on its side: what is on top and what is at the bottom stand beside each other then ([half]).
+pub fn low(win: &window::Window) -> bool {
+    let w = win.widget();
+    w.height() > 0 && w.height() < 560 && w.width() > w.height() * 3 / 2
+}
+
+/// The width there is for a panel over the map.
+pub fn panel_width(win: &window::Window) -> i32 {
+    let w = win.widget().width();
+    if low(win) { w / 2 } else { w }
+}
+
+thread_local! {
+    /// Where the two panels, and the figures of the trip, were scrolled to: they are made anew with every position.
+    static AT: [std::cell::Cell<f64>; 3] = const { [std::cell::Cell::new(0.0), std::cell::Cell::new(0.0), std::cell::Cell::new(0.0)] };
+}
+
+/// New panels, for another route or trip: from their top.
+pub fn from_top() {
+    AT.with(|a| a.iter().for_each(|x| x.set(0.0)));
+}
+
+/// A panel over the map. On its side it takes the left or the right half and scrolls when it is too high: under each other
+/// the lower one covered the travel modes and the way to the next turn.
+pub fn half(win: &window::Window, panel: gtk::Box, left: bool) -> gtk::Widget {
+    if !low(win) {
+        return panel.upcast();
+    }
+    let side = usize::from(left);
+    let valign = panel.valign();
+    panel.set_valign(gtk::Align::Fill);
+    let s = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).width_request(panel_width(win)).halign(if left { gtk::Align::Start } else { gtk::Align::End }).valign(valign).child(&panel).build();
+    stay(&s, side);
+    s.upcast()
+}
+
+/// Scrolled to where it was before it was made anew.
+fn stay(s: &gtk::ScrolledWindow, side: usize) {
+    let was = AT.with(|a| a[side].get());
+    // (Before it is laid out for the first time: that keeps the value, as far as there is that much to scroll.)
+    s.vadjustment().configure(was, 0.0, was + 1.0, 0.0, 0.0, 1.0);
+    s.vadjustment().connect_value_changed(move |a| {
+        if AT.with(|x| x[side].replace(a.value())) != a.value() {
+            finger::scrolled();
+        }
+    });
+}
+
+/// The figures of the trip at large text on an upright phone: only as high as leaves your own position on the map (its middle) in
+/// sight above the panel and the speed; the others are scrolled to. [others]: the height of all that stands with them.
+pub fn below_position(win: &window::Window, figures: gtk::Box, others: i32) -> gtk::Widget {
+    let most = (win.widget().height() / 2 - 24 - others).max(64);
+    let s = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(most).child(&figures).build();
+    stay(&s, 2);
+    s.upcast()
 }
 
 pub fn hbox(spacing: i32) -> gtk::Box {

@@ -181,7 +181,12 @@ pub fn sheet(h: &Rc<Home>, place: &Place) -> gtk::Widget {
     for (role, set_l, is_l, icon) in [(ROLE_HOME, t("Set as home"), t("Home"), "mapsctrl-home-symbolic"), (ROLE_WORK, t("Set as work"), t("Work"), "mapsctrl-work-symbolic")] {
         let has = entry.as_ref().and_then(|e| e.role.as_deref()) == Some(role);
         let b = gtk::Button::builder().css_classes(["flat"]).build();
-        b.set_child(Some(&adw::ButtonContent::builder().label(if has { is_l } else { set_l }).icon_name(icon).build()));
+        // (The words go on in a second line: "Définir comme domicile" with large text made the card wider than the screen.)
+        let c = hbox(6);
+        c.append(&gtk::Image::from_icon_name(icon));
+        let l = gtk::Label::builder().label(if has { is_l } else { set_l }).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
+        c.append(&l);
+        b.set_child(Some(&c));
         if has {
             b.add_css_class("accent-text");
         }

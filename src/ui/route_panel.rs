@@ -14,13 +14,21 @@ use crate::nav::{self, AltState, PlanState, PlanStatus, RouteStart, MAX_STOPS};
 use crate::routing::{self, TravelMode};
 use crate::search::{self, Place};
 use crate::ui::home::Home;
-use crate::ui::{hbox, lbl, square, vbox};
+use crate::ui::{hbox, lbl, square, vbox, whole};
 
 /// "From", "Via", "To": whole in every language, and all as wide as the widest.
 fn end_name(text: &str) -> gtk::Label {
     let l = crate::ui::widgets::label(text);
     l.set_ellipsize(gtk::pango::EllipsizeMode::None);
     l
+}
+
+/// With large text the place has the line to itself ("Ma po…" was left of it); the sign in front tells which end it is.
+fn under(name: &gtk::Label, place: &gtk::Label) {
+    name.set_visible(false);
+    place.set_wrap(true);
+    place.set_lines(2);
+    place.update_property(&[gtk::accessible::Property::Label(&format!("{}: {}", name.label(), place.label()))]);
 }
 
 fn end_row(names: &gtk::SizeGroup, label: &str, value: &str, icon: &str, divided: bool, muted: bool, on: Option<Box<dyn Fn()>>) -> gtk::Widget {
@@ -38,6 +46,9 @@ fn end_row(names: &gtk::SizeGroup, label: &str, value: &str, icon: &str, divided
     let v = lbl(value, if muted { &["muted"] } else { &[] }, 1);
     v.set_hexpand(true);
     r.append(&v);
+    if crate::ui::widgets::large_text() {
+        under(&l, &v);
+    }
     match on {
         Some(f) => {
             let b = gtk::Button::builder().css_classes(["flat"]).child(&r).build();
@@ -101,6 +112,9 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
         let v = lbl(&s.name, &[], 1);
         v.set_hexpand(true);
         r.append(&v);
+        if crate::ui::widgets::large_text() {
+            under(&l, &v);
+        }
         if i > 0 {
             let up = gtk::Button::builder().icon_name("mapsctrl-arrow-up-symbolic").tooltip_text(t("Move stop earlier")).css_classes(["flat"]).build();
             up.connect_clicked(move |_| nav::move_stop(i, true));
@@ -164,7 +178,7 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
     } else {
         status(h, plan, &bottom);
     }
-    vec![top.upcast(), bottom.upcast()]
+    vec![crate::ui::half(&h.win, top, true), crate::ui::half(&h.win, bottom, false)]
 }
 
 fn busy_row(text: &str) -> gtk::Widget {
@@ -258,8 +272,9 @@ fn status(h: &Rc<Home>, plan: &PlanState, b: &gtk::Box) {
         }
         PlanStatus::Ready(first) => {
             let r = plan.chosen().unwrap_or_else(|| first.clone());
-            let row = hbox(12);
-            row.append(&lbl(&crate::fmt::duration(r.duration_s), &["readout-big"], 1));
+            // (The distance goes under the time when both don't fit; the time is always whole.)
+            let row = adw::WrapBox::builder().child_spacing(12).build();
+            row.append(&whole(&h.win, &crate::fmt::duration(r.duration_s), &["readout-big"], 72));
             let d = lbl(&crate::fmt::distance(r.distance_m, units), &["title-3", "muted"], 1);
             d.set_valign(gtk::Align::End);
             row.append(&d);
@@ -347,7 +362,12 @@ fn elevation(r: &routing::Route, b: &gtk::Box) {
     let i = gtk::Image::from_icon_name("mapsctrl-terrain-symbolic");
     i.add_css_class("accent-text");
     head.append(&i);
-    head.append(&lbl(&f("Elevation: ↑ {up} ↓ {down}", &[("up", &crate::fmt::height(profile.ascent, units)), ("down", &crate::fmt::height(profile.descent, units))]), &["heading"], 1));
+    let (up, down) = (crate::fmt::height(profile.ascent, units), crate::fmt::height(profile.descent, units));
+    let words = f("Elevation: ↑ {up} ↓ {down}", &[("up", &up), ("down", &down)]);
+    // (With large text only the figures fit beside the mountain.)
+    let l = lbl(&if crate::ui::widgets::large_text() { format!("↑ {up} ↓ {down}") } else { words.clone() }, &["heading"], 1);
+    l.update_property(&[gtk::accessible::Property::Label(&words)]);
+    head.append(&l);
     exp.set_label_widget(Some(&head));
     exp.set_child(Some(&crate::ui::chart::elevation(&profile, units)));
     b.append(&exp);

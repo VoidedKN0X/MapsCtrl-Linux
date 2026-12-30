@@ -117,6 +117,20 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         last_journey: Cell::new(None),
     });
     HOME.with(|h| h.replace(Some(home.clone())));
+    // Turned: the panels go beside or under each other.
+    let was = Cell::new(false);
+    crate::ui::fit::when_sized(&root, move |_, _| {
+        let Some(h) = current() else { return };
+        let low = crate::ui::low(&h.win);
+        if was.replace(low) != low && (h.plan_layer.borrow().len() + h.nav_layer.borrow().len()) > 0 {
+            refresh(&h);
+        }
+    });
+    crate::ui::finger::watch(&win.widget(), |at| {
+        let Some(h) = current() else { return false };
+        let on = |l: &RefCell<Vec<gtk::Widget>>| l.borrow().iter().any(|w| at == w || at.is_ancestor(w));
+        on(&h.plan_layer) || on(&h.nav_layer)
+    });
     build(&home);
     adw::NavigationPage::builder().title("MapsCtrl").tag("home").child(&root).build()
 }
@@ -854,6 +868,23 @@ fn layers_sheet(h: &Rc<Home>) {
     d.replace(Some(crate::ui::sheet(&h.win, t("Map layers"), &body)));
 }
 
+/// The panels over the map, made anew.
+fn panels(h: &Rc<Home>, pl: &nav::PlanState, navs: Option<&nav::NavState>) {
+    for w in h.plan_layer.borrow_mut().drain(..).chain(h.nav_layer.borrow_mut().drain(..)) {
+        h.root.remove_overlay(&w);
+    }
+    let (new, layer) = match navs {
+        Some(n) => (crate::ui::nav_ui::build(h, n), &h.nav_layer),
+        None if pl.destination.is_some() => (crate::ui::route_panel::build(h, pl), &h.plan_layer),
+        None => return,
+    };
+    for w in new {
+        crate::ui::finger::keys(&w);
+        h.root.add_overlay(&w);
+        layer.borrow_mut().push(w);
+    }
+}
+
 /// Brings the screen in line with the state: which layers show, the overlays on the map, the panels.
 pub fn refresh(h: &Rc<Home>) {
     let pl = nav::plan();
@@ -877,24 +908,20 @@ pub fn refresh(h: &Rc<Home>) {
     }
     h.map.set_night(night_now());
     // Panels.
-    for w in h.plan_layer.borrow_mut().drain(..) {
-        h.root.remove_overlay(&w);
+    if (planning && h.plan_layer.borrow().is_empty()) || (navigating && h.nav_layer.borrow().is_empty()) {
+        crate::ui::from_top();
     }
-    if planning {
-        for w in crate::ui::route_panel::build(h, &pl) {
-            h.root.add_overlay(&w);
-            h.plan_layer.borrow_mut().push(w);
+    // (Not under a finger. A panel that has to go, because the trip ended or began, goes at once.)
+    let same = if navigating { &h.nav_layer } else { &h.plan_layer };
+    let waits = (planning || navigating) && !same.borrow().is_empty() && crate::ui::finger::wait(|| {
+        if let Some(h) = current() {
+            refresh(&h);
         }
+    });
+    if !waits {
+        panels(h, &pl, navs.as_ref());
     }
-    for w in h.nav_layer.borrow_mut().drain(..) {
-        h.root.remove_overlay(&w);
-    }
-    if let Some(n) = &navs {
-        for w in crate::ui::nav_ui::build(h, n) {
-            h.root.add_overlay(&w);
-            h.nav_layer.borrow_mut().push(w);
-        }
-    } else if h.nav_panned.get() {
+    if !navigating && h.nav_panned.get() {
         h.nav_panned.set(false);
     }
     // Keep the search and tab bar on top.

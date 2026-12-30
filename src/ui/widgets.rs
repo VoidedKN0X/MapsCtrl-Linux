@@ -28,6 +28,67 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
     (adw::NavigationPage::builder().title(if title.is_empty() { "MapsCtrl" } else { title }).child(&tv).build(), header)
 }
 
+/// Up to three lines at large text, two else, then "…". A word that alone is wider than the room gets smaller letters first,
+/// and breaks only when they'd be too small.
+fn fit_title(l: &gtk::Label, room: i32) {
+    use gtk::pango::{AttrFloat, AttrList, EllipsizeMode, WrapMode};
+    l.set_attributes(None);
+    if room <= 0 {
+        return;
+    }
+    l.set_lines(if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) { 3 } else { 2 });
+    l.set_ellipsize(EllipsizeMode::None);
+    l.set_wrap_mode(WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = AttrList::new();
+        small.insert(AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(WrapMode::WordChar);
+    l.set_ellipsize(EllipsizeMode::End);
+}
+
+/// The title of a top bar keeps to the room that the bar's buttons leave ([fit_title]).
+fn title_fits(title: &gtk::Label, bar: &adw::HeaderBar) {
+    // (The bar's own padding, and the gaps between what stands in it.)
+    fn beside(l: &gtk::Label, bar: &adw::HeaderBar) -> i32 {
+        fn walk(w: &gtk::Widget, title: &gtk::Widget) -> i32 {
+            if w == title || !w.is_visible() {
+                return 0;
+            }
+            if w.is::<gtk::Button>() || w.is::<gtk::MenuButton>() {
+                return w.measure(gtk::Orientation::Horizontal, -1).1 + 7;
+            }
+            let (mut sum, mut c) = (0, w.first_child());
+            while let Some(x) = c {
+                sum += walk(&x, title);
+                c = x.next_sibling();
+            }
+            sum
+        }
+        walk(bar.upcast_ref(), l.upcast_ref()) + 52
+    }
+    let b = bar.downgrade();
+    let again = move |l: &gtk::Label, width: i32| {
+        if let Some(b) = b.upgrade().filter(|_| width > 0) {
+            fit_title(l, width - beside(l, &b));
+        }
+    };
+    let b2 = again.clone();
+    crate::ui::fit::when_sized(title, move |l, width| again(l, width));
+    title.connect_label_notify(move |l| {
+        if l.is_mapped() {
+            b2(l, l.root().map_or(0, |r| r.width()));
+        }
+    });
+}
+
 /// The top bar of a pushed screen: a square button that goes back, then `title`, left-aligned
 /// (ScreenTopBar), or centred as a mono label with `centred` (the You page's PROFILE bar).
 pub fn back_bar(title: &str, icon: &str, centred: bool) -> adw::HeaderBar {
@@ -44,8 +105,10 @@ pub fn back_bar(title: &str, icon: &str, centred: bool) -> adw::HeaderBar {
         hb.pack_end(&spacer);
     } else {
         hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
-        let l = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
-        hb.pack_start(&l);
+        // A title that doesn't fit beside the buttons goes on in a second line (with large text a third) instead of being cut off.
+        let l = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(if large_text() { 3 } else { 2 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).build();
+        hb.pack_start(&super::title_slot::Slot::around(&l));
+        title_fits(&l, &hb);
     }
     hb
 }

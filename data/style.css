@@ -103,6 +103,7 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 /* SearchPill: 52 tall, corners 22, the surface at 96% with a thin edge. */
 .search-pill { min-height: 52px; border-radius: 22px; padding: 0 16px; background: var(--ctrl-float); border: 1px solid var(--ctrl-border); color: var(--ctrl-muted); }
 .map-button { min-width: 44px; min-height: 44px; border-radius: 14px; padding: 0; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); color: var(--window-fg-color); }
+.map-button.end-side { padding: 0 12px; }
 .map-button.on { color: var(--ctrl-accent-text); }
 .map-credit { font-family: monospace; font-size: 8.25pt; color: var(--ctrl-muted); padding: 2px 6px; border-radius: 6px; background: alpha(var(--window-bg-color), 0.75); }
 .scale-label { font-family: monospace; font-size: 9pt; padding: 0 3px; border-radius: 4px; background: alpha(var(--window-bg-color), 0.6); }
