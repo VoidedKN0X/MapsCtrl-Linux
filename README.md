@@ -8,8 +8,8 @@ the Android app's Ctrl Tonal look. No Android runtime, no emulation.
 
 MapsCtrl shows OpenStreetMap maps you download once, then works without a connection: search on the
 phone, routes by car, moped, bike and on foot worked out on the phone, and turn-by-turn navigation with
-spoken directions. It only goes online when you start a download, or when you ask for a public
-transport route.
+spoken directions. It only goes online when you start a download, ask for a public transport
+route or share your ETA.
 
 ## Screenshots
 

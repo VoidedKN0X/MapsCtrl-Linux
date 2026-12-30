@@ -16,10 +16,10 @@
     <p xml:lang="nl">MapsCtrl is een private, offline app voor kaarten en navigatie. Het toont OpenStreetMap-kaarten die je één keer downloadt en werkt daarna zonder verbinding: zoeken, routes met de auto, bromfiets, fiets en te voet die de telefoon zelf berekent, en navigatie met gesproken aanwijzingen.</p>
     <p xml:lang="fr">MapsCtrl est une app de cartes et de navigation privée et hors ligne. Elle affiche des cartes OpenStreetMap que vous téléchargez une fois, puis fonctionne sans connexion : recherche, itinéraires en voiture, cyclomoteur, vélo et à pied calculés sur le téléphone, et navigation pas à pas avec indications vocales.</p>
     <p xml:lang="de">MapsCtrl ist eine private Offline-App für Karten und Navigation. Sie zeigt OpenStreetMap-Karten, die du einmal herunterlädst, und funktioniert dann ohne Verbindung: Suche, auf dem Telefon berechnete Routen mit Auto, Moped, Fahrrad und zu Fuß sowie Navigation mit gesprochenen Anweisungen.</p>
-    <p>It only goes online when you start a download, or when you ask for a public transport route. It is the Linux version of MapsCtrl for Android.</p>
-    <p xml:lang="nl">Het gaat alleen online als je een download start of een route met het openbaar vervoer vraagt. Het is de Linux-versie van MapsCtrl voor Android.</p>
-    <p xml:lang="fr">Elle ne va en ligne que lorsque vous lancez un téléchargement ou demandez un itinéraire en transports en commun. C'est la version Linux de MapsCtrl pour Android.</p>
-    <p xml:lang="de">Sie geht nur online, wenn du einen Download startest oder eine Route mit öffentlichen Verkehrsmitteln abfragst. Es ist die Linux-Version von MapsCtrl für Android.</p>
+    <p>It only goes online when you start a download, ask for a public transport route or share your ETA. It is the Linux version of MapsCtrl for Android.</p>
+    <p xml:lang="nl">Het gaat alleen online als je een download start, een route met het openbaar vervoer vraagt of je aankomsttijd deelt. Het is de Linux-versie van MapsCtrl voor Android.</p>
+    <p xml:lang="fr">Elle ne va en ligne que lorsque vous lancez un téléchargement, demandez un itinéraire en transports en commun ou partagez votre heure d'arrivée. C'est la version Linux de MapsCtrl pour Android.</p>
+    <p xml:lang="de">Sie geht nur online, wenn du einen Download startest, eine Route mit öffentlichen Verkehrsmitteln abfragst oder deine Ankunftszeit teilst. Es ist die Linux-Version von MapsCtrl für Android.</p>
     <ul>
       <li>Offline vector maps with hillshading</li>
       <li xml:lang="nl">Offline vectorkaarten met reliëf</li>

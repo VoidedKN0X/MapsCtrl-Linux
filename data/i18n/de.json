@@ -184,7 +184,7 @@
 "Map {size}": "Karte {size}",
 "Map, units, navigation, voice, public transport, ETA sharing and app lock": "Karte, Einheiten, Navigation, Sprache, ÖPNV, Ankunftszeit teilen und App-Sperre",
 "Maps": "Karten",
-"Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. MapsCtrl only connects when you start a download.": "Karten und Suchdaten: download.mapsforge.org. Routendaten: brouter.de. Beide werden aus OpenStreetMap erstellt. Geländedaten: Terrain Tiles auf AWS Open Data. MapsCtrl verbindet sich nur, wenn du einen Download startest.",
+"Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. They are only fetched when you start a download.": "Karten und Suchdaten: download.mapsforge.org. Routendaten: brouter.de. Beide werden aus OpenStreetMap erstellt. Geländedaten: Terrain Tiles auf AWS Open Data. Sie werden nur geholt, wenn du einen Download startest.",
 "Maps, search data and routing data are made from OpenStreetMap, available under the Open Database License. Terrain data and public transport journeys come from the sources above.": "Karten, Suchdaten und Routendaten werden aus OpenStreetMap erstellt, verfügbar unter der Open Database License. Geländedaten und ÖPNV-Verbindungen kommen aus den Quellen oben.",
 "MapsCtrl {version} · VKNXWorks": "MapsCtrl {version} · VKNXWorks",
 "Mapsforge": "Mapsforge",

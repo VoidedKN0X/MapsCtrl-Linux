@@ -184,7 +184,7 @@
 "Map {size}": "Kaart {size}",
 "Map, units, navigation, voice, public transport, ETA sharing and app lock": "Kaart, eenheden, navigatie, stem, openbaar vervoer, ETA delen en app-vergrendeling",
 "Maps": "Kaarten",
-"Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. MapsCtrl only connects when you start a download.": "Kaarten en zoekgegevens: download.mapsforge.org. Routegegevens: brouter.de. Beide zijn gemaakt uit OpenStreetMap. Terreingegevens: Terrain Tiles op AWS Open Data. MapsCtrl maakt alleen verbinding als je een download start.",
+"Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. They are only fetched when you start a download.": "Kaarten en zoekgegevens: download.mapsforge.org. Routegegevens: brouter.de. Beide zijn gemaakt uit OpenStreetMap. Terreingegevens: Terrain Tiles op AWS Open Data. Ze worden alleen opgehaald als je een download start.",
 "Maps, search data and routing data are made from OpenStreetMap, available under the Open Database License. Terrain data and public transport journeys come from the sources above.": "Kaarten, zoekgegevens en routegegevens zijn gemaakt uit OpenStreetMap, beschikbaar onder de Open Database License. Terreingegevens en reizen met het openbaar vervoer komen van de bronnen hierboven.",
 "MapsCtrl {version} · VKNXWorks": "MapsCtrl {version} · VKNXWorks",
 "Mapsforge": "Mapsforge",

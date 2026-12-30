@@ -702,6 +702,12 @@ fn build_map_overlay(h: &Rc<Home>) {
                 c.set_visible(!no_map_line);
             });
         }
+        // (On its side there is no room for all of them under each other: the last one, my position, was half off the screen.)
+        let side = if whole { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
+        if right_w.orientation() != side {
+            let r = right_w.clone();
+            glib::idle_add_local_once(move || r.set_orientation(side));
+        }
         let rw = right_w.measure(gtk::Orientation::Horizontal, -1).1;
         let rh = right_w.measure(gtk::Orientation::Vertical, rw).1;
         let above = top_w.measure(gtk::Orientation::Vertical, width).1;

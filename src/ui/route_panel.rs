@@ -137,20 +137,24 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
         row.append(&sw);
     }
     top.append(&row);
-    let modes = hbox(8);
-    modes.set_margin_top(12);
-    modes.set_homogeneous(true);
+    // (All as wide as the widest name; at a large text size they go on in a second row instead of breaking a word.)
+    let modes = adw::WrapBox::builder().child_spacing(8).line_spacing(8).justify(adw::JustifyMode::Fill).justify_last_line(true).margin_top(12).build();
+    let same = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
     for m in TravelMode::ALL {
         let on = !plan.transit && plan.mode == m;
-        modes.append(&mode_chip(m.icon(), m.label(), on, move || nav::set_mode(m)));
+        let chip = mode_chip(m.icon(), m.label(), on, move || nav::set_mode(m));
+        same.add_widget(&chip);
+        modes.append(&chip);
     }
     if cfg.transit_enabled {
         let on = plan.transit;
-        modes.append(&mode_chip("mapsctrl-transit-symbolic", t("Transit"), on, move || {
+        let chip = mode_chip("mapsctrl-transit-symbolic", t("Transit"), on, move || {
             if !on {
                 nav::set_transit()
             }
-        }));
+        });
+        same.add_widget(&chip);
+        modes.append(&chip);
     }
     top.append(&modes);
     if plan.transit {

@@ -212,7 +212,7 @@ fn render(win: &Window, c: &gtk::Box, regions: &Rc<RefCell<Vec<terrain::TerrainR
     }
     c.append(&g.root);
     terrain_group(win, c, &regions.borrow());
-    let src = lbl(t("Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. MapsCtrl only connects when you start a download."), &["caption", "muted"], 8);
+    let src = lbl(t("Maps and search data: download.mapsforge.org. Routing data: brouter.de. Both are made from OpenStreetMap. Terrain data: Terrain Tiles on AWS Open Data. They are only fetched when you start a download."), &["caption", "muted"], 8);
     // In line with the notes under the groups.
     src.set_margin_start(36);
     src.set_margin_end(36);
