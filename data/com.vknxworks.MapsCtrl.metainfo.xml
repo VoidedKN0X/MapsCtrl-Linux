@@ -90,6 +90,13 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.30" date="2026-12-30">
+      <description>
+        <p>A button on the navigation page works when you hold it a little longer. Before, a press on "End" or "Mute voice" was lost when a new position came in before you let go. Buttons pressed with a keyboard or a screen reader could be lost the same way. Scrolling these panels isn't interrupted by new positions any more either.</p>
+        <p>With the phone on its side the upper and the lower panel stand beside each other. Before, the lower one covered the travel modes and the route options while you planned a route, and at a large text size the distance to the next turn while navigating.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.30</url>
+    </release>
     <release version="1.0.29" date="2026-12-29">
       <description>
         <p>Moving the map no longer counts as a tap: the card of a place you opened stays open, and no other place opens when you let go. Holding on the map leaves a pin with its card; after letting go with a finger it used to disappear. The card also scrolls when you start on one of its texts. Tested with a real touch on a PC with the phone's system, with the map of Liechtenstein, at normal and double text size; on a Fairphone 6 moving the map with an open card, the pin after holding, and the update from 1.0.28 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.</p>

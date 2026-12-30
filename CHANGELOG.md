@@ -4,6 +4,20 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2026-12-30)
+
+a button on the navigation page works when you hold it a little longer. Before, a press on "End" or "Mute voice" was lost when a new position came in before you let go. Buttons pressed with a keyboard or a screen reader could be lost the same way. Scrolling these panels isn't interrupted by new positions any more either.
+
+**Fixed:** with the phone on its side the upper and the lower panel stand beside each other. Before, the lower one covered the travel modes and the route options while you planned a route, and at a large text size the distance to the next turn while navigating.
+
+**Better:** at a large text size the time of a route, the arrival, the time and distance left and the distance to the next turn are shown whole. Your own position on the map stays free of the panels; when you follow a track, scroll the panel for the other figures.
+
+**Better:** at a large text size the card of a place fits the screen, with its close and copy buttons, and long titles go on to a second line.
+
+**Better:** the lock page stays still while you type your PIN with a keyboard, and "Wrong PIN" stays in sight. When you close the question for the phone's password after "Forgot PIN?", MapsCtrl says that nothing was deleted.
+
+Checked on a PC with the phone's system, a made-up position and an offline map: planning, navigating and following a track, upright and on its side at normal and twice the text size, with a stand-in for a finger: buttons held up to 2.5 seconds, 20 quick taps and scrolling while a position came in every second, arriving with a finger down, and 100 starts with and without an app PIN. On a Fairphone 6: updated over 1.0.29 with an app PIN, a wrong PIN refused, following a track with large text and "End" held for 1.5 seconds with a stand-in for a mouse, voice off. Not tried: a real finger on the screen, a real ride, and turning the phone itself.
+
 ## v1.0.29 (2026-12-29)
 
 Moving the map no longer counts as a tap: the card of a place you opened stays open, and no other place opens when you let go. Holding on the map leaves a pin with its card; after letting go with a finger it used to disappear. The card also scrolls when you start on one of its texts. Tested with a real touch on a PC with the phone's system, with the map of Liechtenstein, at normal and double text size; on a Fairphone 6 moving the map with an open card, the pin after holding, and the update from 1.0.28 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.
