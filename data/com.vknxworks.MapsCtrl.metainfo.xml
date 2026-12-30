@@ -90,6 +90,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.31" date="2026-12-30">
+      <description>
+        <p>With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When the phone asks for the keyring's password while the app is locked, you can type your PIN meanwhile: the page says that it waits and opens by itself once you've answered. While the keyring hasn't answered, your saved places wait and come by themselves; "Start empty" is no longer offered then. "Try again" asks the keyring again. A place sent to MapsCtrl by another app as coordinates (a "geo:" link) opens on the map; before, MapsCtrl only came to the front. With the phone on its side, the map's buttons stand in a row, and with very large text the travel modes go on in a second row. The turning circle that shows MapsCtrl is busy is visible again. Changed: The text about downloads says when they are fetched: only when you start one. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.30 with a PIN, a wrong PIN refused, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, a keyring that answers late, the map on its side, the travel modes in very large text, the circle, the PIN typed while the keyring's question is up, a place saved while that question is up, a place opened from another app meanwhile. Not tried: turning the phone itself, a real finger.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.31</url>
+    </release>
     <release version="1.0.30" date="2026-12-30">
       <description>
         <p>A button on the navigation page works when you hold it a little longer. Before, a press on "End" or "Mute voice" was lost when a new position came in before you let go. Buttons pressed with a keyboard or a screen reader could be lost the same way. Scrolling these panels isn't interrupted by new positions any more either.</p>
