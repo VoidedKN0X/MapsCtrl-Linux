@@ -183,7 +183,7 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
 
 fn busy_row(text: &str) -> gtk::Widget {
     let r = hbox(14);
-    r.append(&gtk::Spinner::builder().spinning(true).build());
+    r.append(&adw::Spinner::builder().width_request(20).height_request(20).build());
     r.append(&lbl(text, &[], 2));
     r.upcast()
 }
@@ -344,7 +344,7 @@ fn alternatives(plan: &PlanState, b: &gtk::Box) {
         AltState::Computing => {
             let r = hbox(10);
             r.set_margin_top(10);
-            r.append(&gtk::Spinner::builder().spinning(true).build());
+            r.append(&adw::Spinner::builder().width_request(20).height_request(20).build());
             r.append(&lbl(t("Looking for other routes…"), &["caption", "muted"], 1));
             b.append(&r);
         }

@@ -164,7 +164,7 @@ pub fn results(h: &Rc<Home>, plan: &PlanState, b: &gtk::Box) {
     match &st.status {
         Status::Idle | Status::Loading => {
             let r = hbox(14);
-            r.append(&gtk::Spinner::builder().spinning(true).build());
+            r.append(&adw::Spinner::builder().width_request(20).height_request(20).build());
             r.append(&lbl(t("Asking Transitous for journeys…"), &[], 2));
             b.append(&r);
             b.append(&credit(h));

@@ -373,7 +373,7 @@ thread_local! {
 fn render_browse(win: &Window, c: &gtk::Box, items: &Rc<RefCell<Option<Result<Vec<maps::CatalogItem>, String>>>>, _path: &str) {
     crate::ui::clear(c);
     match &*items.borrow() {
-        None => c.append(&gtk::Spinner::builder().spinning(true).margin_top(40).halign(gtk::Align::Center).build()),
+        None => c.append(&adw::Spinner::builder().width_request(32).height_request(32).margin_top(40).halign(gtk::Align::Center).build()),
         Some(Err(_)) => {
             let s = adw::StatusPage::builder().icon_name("mapsctrl-cloud-off-symbolic").title(t("Couldn't load the list")).description(t("Check your connection and try again.")).build();
             let b = gtk::Button::builder().label(t("Try again")).css_classes(["pill"]).halign(gtk::Align::Center).build();

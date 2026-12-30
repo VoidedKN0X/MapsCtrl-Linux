@@ -244,7 +244,7 @@ fn render(s: &Rc<S>) {
         return;
     }
     if busy && results.is_empty() {
-        let sp = gtk::Spinner::builder().spinning(true).margin_top(32).halign(gtk::Align::Center).build();
+        let sp = adw::Spinner::builder().width_request(32).height_request(32).margin_top(32).halign(gtk::Align::Center).build();
         s.list.append(&sp);
         return;
     }
