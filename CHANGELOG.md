@@ -14,7 +14,7 @@ With the phone on its side, the page for your PIN goes back to its top after a w
 
 ## v1.0.30 (2026-12-30)
 
-a button on the navigation page works when you hold it a little longer. Before, a press on "End" or "Mute voice" was lost when a new position came in before you let go. Buttons pressed with a keyboard or a screen reader could be lost the same way. Scrolling these panels isn't interrupted by new positions any more either.
+**Fixed:** a button on the navigation page works when you hold it a little longer. Before, a press on "End" or "Mute voice" was lost when a new position came in before you let go. Buttons pressed with a keyboard or a screen reader could be lost the same way. Scrolling these panels isn't interrupted by new positions any more either.
 
 **Fixed:** with the phone on its side the upper and the lower panel stand beside each other. Before, the lower one covered the travel modes and the route options while you planned a route, and at a large text size the distance to the next turn while navigating.
 
@@ -32,7 +32,7 @@ Moving the map no longer counts as a tap: the card of a place you opened stays o
 
 ## v1.0.28 (2026-12-29)
 
-MapsCtrl could close by itself when it was opened in a very low window, as on a phone on its side with the keyboard open. Short messages such as "Saved" stay on one line.
+**Fixed:** MapsCtrl could close by itself when it was opened in a very low window, as on a phone on its side with the keyboard open. Short messages such as "Saved" stay on one line.
 
 **Better:** Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight; the tab bar, the scale and the credit line of the map step aside meanwhile. On the first start, the note about maps leaves the search and your profile free.
 
@@ -40,7 +40,7 @@ Found by testing on a PC with the phone's system, "Saved" on a Fairphone 6. Chec
 
 ## v1.0.27 (2026-12-28)
 
-The PIN of the app lock is kept more carefully. When the phone's storage is full or its keyring doesn't take a new PIN, MapsCtrl says so and your old PIN keeps working. Your PIN, saved places and tracks also stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in MapsCtrl.
+**Better:** The PIN of the app lock is kept more carefully. When the phone's storage is full or its keyring doesn't take a new PIN, MapsCtrl says so and your old PIN keeps working. Your PIN, saved places and tracks also stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in MapsCtrl.
 
 Held sideways, the credit line of the map no longer runs under the buttons. With large text, long answers and the number and size of your maps are shown whole.
 
@@ -52,7 +52,7 @@ Leaving Settings while MapsCtrl asked for your finger could still turn fingerpri
 
 ## v1.0.25 (2026-12-27)
 
-- Pages no longer run off the screen with very large text in German and French, buttons show their whole text, and longer descriptions aren't cut off after a few lines. On the page with the licences each licence stands under its description there.
+**Better:** - Pages no longer run off the screen with very large text in German and French, buttons show their whole text, and longer descriptions aren't cut off after a few lines. On the page with the licences each licence stands under its description there.
 - The dots of a long PIN stay on the screen.
 - A screen reader reads the delete key of the PIN pad by its name.
 - The corners of a long message no longer cut into its words.
