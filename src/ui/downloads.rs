@@ -58,9 +58,13 @@ fn stat(title: &str, value: &str, sub: &str) -> gtk::Widget {
     let b = vbox(2);
     b.add_css_class("stat-tile");
     b.set_hexpand(true);
-    b.append(&widgets::label(title));
+    let l = widgets::label(title);
+    l.set_wrap(true);
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    l.set_lines(2);
+    b.append(&l);
     b.append(&lbl(value, &["stat-value"], 1));
-    b.append(&lbl(sub, &["caption", "muted"], 2));
+    b.append(&lbl(sub, &["caption", "muted"], 3));
     b.upcast()
 }
 

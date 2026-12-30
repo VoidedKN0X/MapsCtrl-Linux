@@ -656,7 +656,9 @@ fn build_map_overlay(h: &Rc<Home>) {
     h.scale_bar.set_halign(gtk::Align::Start);
     scale.append(&h.scale_bar);
     sr.append(&scale);
-    let credit = lbl(t("© OpenStreetMap contributors"), &["map-credit"], if crate::ui::widgets::large_text() { 2 } else { 1 });
+    // (Its last word was cut on a window 360 px wide in French.)
+    let credit = lbl(t("© OpenStreetMap contributors"), &["map-credit"], 2);
+    credit.set_lines(2);
     credit.set_valign(gtk::Align::End);
     sr.append(&credit);
     // (In a low window, with the keyboard open, the two would lie over the search button.)
