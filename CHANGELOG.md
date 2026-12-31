@@ -4,6 +4,14 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.34 (2026-12-31)
+
+**Fixed: the button for route options read oddly.** With something to avoid turned on, it said "Avoiding Avoid toll roads, Avoid motorways" and was cut off. It now says "Avoiding toll roads, motorways" and takes a second line when it needs one.
+
+**Fixed: a rare crash.** MapsCtrl could, rarely, close by itself while a window to save a file closed.
+
+Seen on a PC with the phone's system and a made-up position: the route options turned on and off, one, two and three at a time, also in German and French with large text on a screen of 360 points; a saved place renamed and deleted; a settings file saved, cancelled and replaced; every page in German and French on a screen of 360 points; at rest at most 10 ms of processor time in 30 seconds. On a Fairphone 6: the update from 1.0.33 with a PIN, a wrong and the right PIN, and three fresh starts. Not tried: a real route with these options in this version, and the window to save a file on the phone itself. The crash was too rare to show that it is gone in the app itself.
+
 ## v1.0.33 (2026-12-30)
 
 "Forgot PIN?" now deletes only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your saved places and tracks were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. On a narrow window with larger text, the map's credit, the tile for routing data and the line on your profile page show their whole text. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.32 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and every page in German and French on a window 360 px wide.

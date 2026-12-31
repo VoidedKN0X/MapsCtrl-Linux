@@ -90,6 +90,13 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.34" date="2026-12-31">
+      <description>
+        <p>With something to avoid turned on, it said "Avoiding Avoid toll roads, Avoid motorways" and was cut off. It now says "Avoiding toll roads, motorways" and takes a second line when it needs one.</p>
+        <p>MapsCtrl could, rarely, close by itself while a window to save a file closed.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.34</url>
+    </release>
     <release version="1.0.33" date="2026-12-30">
       <description>
         <p>"Forgot PIN?" now deletes only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your saved places and tracks were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. On a narrow window with larger text, the map's credit, the tile for routing data and the line on your profile page show their whole text. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.32 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and every page in German and French on a window 360 px wide.</p>
