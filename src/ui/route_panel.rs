@@ -162,9 +162,12 @@ pub fn build(h: &Rc<Home>, plan: &PlanState) -> Vec<gtk::Widget> {
     } else {
         let active = routing::active_avoid(plan.mode, &cfg.avoid());
         let b = gtk::Button::builder().css_classes(["flat"]).margin_top(6).build();
-        let text = if active.is_empty() { t("Route options").to_string() } else { f("Avoiding {list}", &[("list", &active.iter().map(|a| a.label()).collect::<Vec<_>>().join(", "))]) };
-        let c = adw::ButtonContent::builder().can_shrink(true).icon_name("mapsctrl-tune-symbolic").label(text).halign(gtk::Align::Start).build();
+        let text = if active.is_empty() { t("Route options").to_string() } else { f("Avoiding {list}", &[("list", &active.iter().map(|a| a.name()).collect::<Vec<_>>().join(", "))]) };
+        let c = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        c.append(&gtk::Image::from_icon_name("mapsctrl-tune-symbolic"));
+        c.append(&gtk::Label::builder().label(text).xalign(0.0).build());
         b.set_child(Some(&c));
+        crate::ui::fit::button(&b);
         if !active.is_empty() {
             b.add_css_class("accent-text");
         }

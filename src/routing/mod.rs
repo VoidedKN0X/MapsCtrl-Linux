@@ -243,6 +243,16 @@ impl Avoid {
             Avoid::Ferries => crate::i18n::t("Avoid ferries"),
         }
     }
+
+    /// What it is, for a list of them after "Avoiding".
+    pub fn name(self) -> &'static str {
+        match self {
+            Avoid::Tolls => crate::i18n::t("toll roads"),
+            Avoid::Motorways => crate::i18n::t("motorways"),
+            Avoid::Unpaved => crate::i18n::t("unpaved roads"),
+            Avoid::Ferries => crate::i18n::t("ferries"),
+        }
+    }
 }
 
 pub fn supported_avoid(mode: TravelMode) -> Vec<Avoid> {
