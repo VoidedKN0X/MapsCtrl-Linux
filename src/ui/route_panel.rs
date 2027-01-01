@@ -43,7 +43,7 @@ fn end_row(names: &gtk::SizeGroup, label: &str, value: &str, icon: &str, divided
     let l = end_name(label);
     names.add_widget(&l);
     r.append(&l);
-    let v = lbl(value, if muted { &["muted"] } else { &[] }, 1);
+    let v = lbl(value, if muted { &["muted"] } else { &[] }, 2);
     v.set_hexpand(true);
     r.append(&v);
     if crate::ui::widgets::large_text() {

@@ -83,6 +83,10 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
     minute.set_value(initial.minute() as f64);
     minute.set_orientation(gtk::Orientation::Vertical);
     minute.set_wrap(true);
+    for (s, max) in [(&hour, 23.0), (&minute, 59.0)] {
+        // A text that is no number of a clock leaves the time as it is (GTK made 0 of it).
+        s.connect_input(move |s| Some(Ok(s.text().trim().parse::<f64>().ok().filter(|v| (0.0..=max).contains(v)).map_or(s.value(), f64::round))));
+    }
     minute.connect_output(|s| {
         s.set_text(&format!("{:02}", s.value() as i32));
         gtk::glib::Propagation::Stop
