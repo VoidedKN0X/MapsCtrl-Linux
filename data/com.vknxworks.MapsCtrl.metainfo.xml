@@ -90,6 +90,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.35" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/MapsCtrl-Linux/releases/tag/v1.0.35</url>
+    </release>
     <release version="1.0.34" date="2026-12-31">
       <description>
         <p>With something to avoid turned on, it said "Avoiding Avoid toll roads, Avoid motorways" and was cut off. It now says "Avoiding toll roads, motorways" and takes a second line when it needs one.</p>

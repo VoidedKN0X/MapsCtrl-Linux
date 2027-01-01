@@ -4,6 +4,16 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.35 (2027-01-01)
+
+**The start and the end of a route are shown whole.** A longer name, such as "Ma position" in French with larger text, goes on to a second line instead of being cut off.
+
+**Typing a time for public transport.** A text that is no time leaves the time as it was; before, it became 0.
+
+**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
+
+Seen on a PC with the phone's system: 11 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: MapsCtrl stayed locked; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the route page.
+
 ## v1.0.34 (2026-12-31)
 
 **Fixed: the button for route options read oddly.** With something to avoid turned on, it said "Avoiding Avoid toll roads, Avoid motorways" and was cut off. It now says "Avoiding toll roads, motorways" and takes a second line when it needs one.
