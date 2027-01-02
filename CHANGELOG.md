@@ -4,6 +4,19 @@ What changed in each release of MapsCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.MapsCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.36 (2027-01-02)
+
+**Fixed**
+
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- Time of a journey by public transport: a number that can't be is now marked, and the app says what it can be. Before, the old number was kept without a word
+- A finger that goes up or down over a number field scrolls the page and leaves the number alone. A tap on the field opens the on-screen keyboard
+- When a server sends the app on to another server, that one is no longer told the address the app came from
+- GPX files: read with a newer library
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and the map of Liechtenstein: a place found and saved, a route, the directions on the way, right and wrong times; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.35 with a PIN, a wrong and the right PIN, five starts while locked. Not tried: a real drive.
+
 ## v1.0.35 (2027-01-01)
 
 **The start and the end of a route are shown whole.** A longer name, such as "Ma position" in French with larger text, goes on to a second line instead of being cut off.
