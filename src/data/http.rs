@@ -19,6 +19,8 @@ fn client() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
+            // (No Referer: after a redirect it would give the full address here to the other server.)
+            .referer(false)
             .user_agent(user_agent())
             .connect_timeout(Duration::from_secs(20))
             .read_timeout(Duration::from_secs(30))
@@ -50,7 +52,7 @@ pub async fn get_text(url: &str) -> Result<String> {
 /// A GET for an API answer (Transitous): JSON only, the given User-Agent, at most `max` bytes, within `deadline`.
 pub async fn get_json_capped(url: &str, ua: &str, max: usize, deadline: Duration) -> Result<String> {
     let start = Instant::now();
-    let c = reqwest::Client::builder().user_agent(ua).connect_timeout(Duration::from_secs(10)).read_timeout(Duration::from_secs(20)).redirect(reqwest::redirect::Policy::none()).https_only(true).build()?;
+    let c = reqwest::Client::builder().referer(false).user_agent(ua).connect_timeout(Duration::from_secs(10)).read_timeout(Duration::from_secs(20)).redirect(reqwest::redirect::Policy::none()).https_only(true).build()?;
     let r = c.get(url).header("Accept", "application/json").send().await?;
     if !r.status().is_success() {
         return Err(StatusError(r.status().as_u16()).into());
@@ -213,7 +215,7 @@ pub async fn post_text(url: &str, body: &str, headers: &[(&str, &str)]) -> Resul
 /// sent. Those are the answer themselves; only 307 and 308
 /// send the message on, and only within the same server: where you are and when you arrive is for nobody else.
 fn poster() -> reqwest::ClientBuilder {
-    reqwest::Client::builder().user_agent(user_agent()).connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::custom(|a| {
+    reqwest::Client::builder().referer(false).user_agent(user_agent()).connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(30)).redirect(reqwest::redirect::Policy::custom(|a| {
         let same = a.previous().first().is_some_and(|first| first.origin() == a.url().origin());
         if !same || a.previous().len() > 5 || !matches!(a.status().as_u16(), 307 | 308) { a.stop() } else { a.follow() }
     }))

@@ -37,7 +37,7 @@ oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_
 rusqlite = { version = "0.38", default-features = false }
 flate2 = "1"
 regex-lite = "0.1"
-quick-xml = "0.37"
+quick-xml = "0.41"
 uuid = { version = "1", features = ["v4"] }
 # musl's malloc takes one lock for all threads: map tiles made and drawn on several threads were slower
 # than on one. mimalloc replaces it for the whole process (see build.rs).

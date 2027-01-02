@@ -12,6 +12,7 @@ use crate::i18n::{f, p, t};
 use crate::nav::{self, PlanState, RouteStart};
 use crate::transit::{self, Itinerary, Leg, Status, TransitTime};
 use crate::ui::home::Home;
+use crate::ui::number;
 use crate::ui::{hbox, lbl, vbox};
 
 const SOURCES_URL: &str = "https://transitous.org/sources/";
@@ -73,27 +74,17 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
     kinds.set_homogeneous(true);
     let days = hbox(8);
     let days_sc = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).child(&days).build();
-    let time = hbox(6);
-    time.set_halign(gtk::Align::Center);
-    let hour = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
-    hour.set_value(initial.hour() as f64);
-    hour.set_orientation(gtk::Orientation::Vertical);
-    hour.set_wrap(true);
-    let minute = gtk::SpinButton::with_range(0.0, 59.0, 1.0);
-    minute.set_value(initial.minute() as f64);
-    minute.set_orientation(gtk::Orientation::Vertical);
-    minute.set_wrap(true);
-    for (s, max) in [(&hour, 23.0), (&minute, 59.0)] {
-        // A text that is no number of a clock leaves the time as it is (GTK made 0 of it).
-        s.connect_input(move |s| Some(Ok(s.text().trim().parse::<f64>().ok().filter(|v| (0.0..=max).contains(v)).map_or(s.value(), f64::round))));
-    }
-    minute.connect_output(|s| {
-        s.set_text(&format!("{:02}", s.value() as i32));
-        gtk::glib::Propagation::Stop
-    });
-    time.append(&hour);
-    time.append(&lbl(":", &["title-2"], 1));
-    time.append(&minute);
+    let clock = hbox(6);
+    clock.set_halign(gtk::Align::Center);
+    let (hour, hh) = number::clock(0.0, 23.0, initial.hour() as f64);
+    let (minute, mm) = number::clock(0.0, 59.0, initial.minute() as f64);
+    [&hour, &minute].into_iter().for_each(crate::ui::passing::by);
+    clock.append(&hour);
+    clock.append(&lbl(":", &["title-2"], 1));
+    clock.append(&minute);
+    let time = vbox(6);
+    time.append(&clock);
+    time.append(&says_time(&hh, &mm, |_| {}));
     let render: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let r = {
         let (kinds, days, days_sc, time, kind, offset, render2) = (kinds.clone(), days.clone(), days_sc.clone(), time.clone(), kind.clone(), offset.clone(), render.clone());
@@ -138,7 +129,12 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
     let dialog: Rc<RefCell<Option<adw::Dialog>>> = Rc::new(RefCell::new(None));
     let d2 = dialog.clone();
     let search = crate::ui::widgets::cta(t("Find journeys"), None, move |_| {
-        let at = today.add_days(offset.get() as i32).ok().and_then(|d| gtk::glib::DateTime::from_local(d.year(), d.month(), d.day_of_month(), hour.value() as i32, minute.value() as i32, 0.0).ok()).map(|d| d.to_unix()).unwrap_or(0);
+        let (hour, minute) = match number::time(&hh, &mm) {
+            Ok(time) => time,
+            Err(_) if kind.get() == 0 => (0, 0),
+            Err(_) => return if hh.number().is_none() { hh.correct() } else { mm.correct() },
+        };
+        let at = today.add_days(offset.get() as i32).ok().and_then(|d| gtk::glib::DateTime::from_local(d.year(), d.month(), d.day_of_month(), hour as i32, minute as i32, 0.0).ok()).map(|d| d.to_unix()).unwrap_or(0);
         let tt = match kind.get() {
             1 => TransitTime::DepartAt(at),
             2 => TransitTime::ArriveBy(at),
@@ -152,6 +148,24 @@ fn time_sheet(h: &Rc<Home>, current: TransitTime) {
     });
     body.append(&search);
     dialog.replace(Some(crate::ui::sheet(&h.win, t("When do you travel?"), &body)));
+}
+
+/// Below the hour and the minute: why what stands there is no time. `ok` hears whether it is one.
+fn says_time(hour: &number::Field<gtk::SpinButton>, minute: &number::Field<gtk::SpinButton>, ok: impl Fn(bool) + 'static) -> gtk::Label {
+    let below = gtk::Label::builder().css_classes(["error"]).wrap(true).justify(gtk::Justification::Center).build();
+    let (h, m, l) = (hour.clone(), minute.clone(), below.clone());
+    let look = std::rc::Rc::new(move || {
+        let wrong = number::time(&h, &m).err();
+        l.set_visible(wrong.is_some());
+        l.set_label(&wrong.as_ref().map(|typed| crate::i18n::f("There is no time {time}.", &[("time", typed)])).unwrap_or_default());
+        ok(wrong.is_none());
+    });
+    look();
+    for field in [hour, minute] {
+        let look = look.clone();
+        field.on_change(move || look());
+    }
+    below
 }
 
 fn credit(h: &Rc<Home>) -> gtk::Widget {

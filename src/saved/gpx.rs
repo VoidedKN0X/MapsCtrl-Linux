@@ -2,7 +2,9 @@
 //! GPX 1.1 and 1.0 (Gpx.kt): waypoints become saved places, tracks and routes become saved tracks.
 //! GPX files are untrusted: quick-xml never expands external entities or DTDs.
 
+use quick_xml::escape::resolve_xml_entity;
 use quick_xml::events::Event;
+use quick_xml::XmlVersion;
 
 use crate::geo::LatLon;
 
@@ -61,7 +63,7 @@ fn parse_tree(text: &str) -> Option<El> {
             Ok(Event::Start(e)) => {
                 let mut el = El { name: local(e.name().as_ref()), ..Default::default() };
                 for a in e.attributes().flatten() {
-                    el.attrs.push((local(a.key.as_ref()), a.unescape_value().map(|v| v.to_string()).unwrap_or_default()));
+                    el.attrs.push((local(a.key.as_ref()), a.normalized_value(XmlVersion::Explicit1_0).map(|v| v.to_string()).unwrap_or_default()));
                 }
                 stack.push(el);
                 if stack.len() > 64 {
@@ -71,13 +73,22 @@ fn parse_tree(text: &str) -> Option<El> {
             Ok(Event::Empty(e)) => {
                 let mut el = El { name: local(e.name().as_ref()), ..Default::default() };
                 for a in e.attributes().flatten() {
-                    el.attrs.push((local(a.key.as_ref()), a.unescape_value().map(|v| v.to_string()).unwrap_or_default()));
+                    el.attrs.push((local(a.key.as_ref()), a.normalized_value(XmlVersion::Explicit1_0).map(|v| v.to_string()).unwrap_or_default()));
                 }
                 stack.last_mut()?.children.push(el);
             }
             Ok(Event::Text(t)) => {
-                if let Ok(s) = t.unescape() {
+                if let Ok(s) = t.decode() {
                     stack.last_mut()?.text.push_str(&s);
+                }
+            }
+            // (`&amp;` and `&#39;` in a text come by themselves.)
+            Ok(Event::GeneralRef(r)) => {
+                let text = &mut stack.last_mut()?.text;
+                if let Ok(Some(c)) = r.resolve_char_ref() {
+                    text.push(c);
+                } else if let Some(s) = r.decode().ok().and_then(|name| resolve_xml_entity(&name)) {
+                    text.push_str(s);
                 }
             }
             Ok(Event::CData(t)) => stack.last_mut()?.text.push_str(&String::from_utf8_lossy(&t)),
@@ -225,4 +236,27 @@ pub fn write(data: &GpxData, creator: &str) -> String {
     }
     o.push_str("</gpx>\n");
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_keep_their_characters() {
+        let file = "<?xml version=\"1.0\"?><gpx version=\"1.1\">\
+            <wpt lat=\"50.1\" lon=\"4.2\"><name>Tom &amp; Jerry&#39;s &lt;caf&#xe9;&gt;</name><desc> a &quot;b&quot;\n c </desc></wpt>\
+            <wpt lat=\"50.&#50;\" lon='4.3'><name>x<![CDATA[ & <y> &amp;]]></name><cmt>&amp;</cmt></wpt>\
+            <trk><name>R&amp;D</name><trkseg><trkpt lat=\"1\" lon=\"2\"><ele>3.5</ele><time>2026-01-02T03:04:05Z</time></trkpt><trkpt lat=\"1\" lon=\"3\"/></trkseg></trk></gpx>";
+        let g = read(file).unwrap();
+        assert_eq!(g.waypoints[0].name, "Tom & Jerry's <café>");
+        assert_eq!(g.waypoints[0].description.as_deref(), Some("a \"b\"\n c"));
+        assert_eq!(g.waypoints[1].name, "x & <y> &amp;");
+        assert_eq!(g.waypoints[1].description.as_deref(), Some("&"));
+        assert!((g.waypoints[1].point.lat - 50.2).abs() < 1e-6);
+        assert_eq!(g.tracks[0].name, "R&D");
+        assert_eq!(g.tracks[0].segments[0].len(), 2);
+        assert_eq!((g.tracks[0].elevations[0][0], g.tracks[0].times[0][0]), (Some(3.5), Some(1767323045000)));
+        assert!(read("<!DOCTYPE gpx [<!ENTITY a \"b\">]><gpx/>").is_none());
+    }
 }

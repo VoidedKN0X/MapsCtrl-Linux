@@ -143,3 +143,4 @@ progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
 toastoverlay.above-bar > toast { margin-bottom: 68px; }
 /* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
 toastoverlay > toast { border-radius: 26px; }
+spinbutton.wrong { color: var(--error-color); box-shadow: inset 0 0 0 2px var(--error-color); }

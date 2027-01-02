@@ -10,6 +10,8 @@ pub mod home;
 pub mod cover;
 pub mod calm;
 pub mod inview;
+pub mod number;
+pub mod passing;
 pub mod room;
 pub mod in_front;
 pub mod lock;
